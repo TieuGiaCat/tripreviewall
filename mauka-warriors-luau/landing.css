@@ -22,7 +22,8 @@ p { margin: 0 0 14px; }
 :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
 
 .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-.wrap.narrow { max-width: 720px; }
+.wrap.narrow { max-width: 1120px; }
+.wrap.narrow > * { max-width: 720px; } /* one left edge with the hero on wide screens */
 .measure { max-width: 68ch; }
 .lead { font-size: 1.125rem; }
 .fine { font-size: 0.875rem; color: var(--ink-muted); }
@@ -40,7 +41,7 @@ p { margin: 0 0 14px; }
 .topbar {
   background: var(--night); color: var(--paper);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 20px; border-bottom: 1px solid rgba(250, 246, 239, 0.12);
+  padding: 12px max(20px, calc((100vw - 1120px) / 2 + 20px)); border-bottom: 1px solid rgba(250, 246, 239, 0.12);
 }
 .wordmark { font: 600 1.25rem/1 "Fraunces", Georgia, serif; text-decoration: none; color: var(--paper); }
 .wordmark span { color: var(--ember); }
@@ -161,12 +162,11 @@ h1 { margin-bottom: 18px; }
   .hero { min-height: 640px; display: flex; align-items: flex-end; }
   .hero-media { position: absolute; inset: 0; }
   .hero-media img { height: 100%; aspect-ratio: auto; }
-  .hero-media::after { background: linear-gradient(90deg, var(--night) 0%, rgba(14, 34, 43, 0.82) 42%, rgba(14, 34, 43, 0.1) 75%); }
+  .hero-media::after { background: linear-gradient(90deg, var(--night) 0, var(--night) calc(50% - 560px), rgba(14, 34, 43, 0.88) calc(50% + 160px), rgba(14, 34, 43, 0.15) calc(50% + 480px)); }
   .hero-body { margin-top: 0; padding-top: 120px; padding-bottom: 72px; }
   .hero-body > * { max-width: 640px; }
   .facts { max-width: 760px; }
-  .band-photo { position: absolute; top: 0; right: 0; width: 34vw; height: 100%; margin: 0; aspect-ratio: auto; }
-  .band-photo ~ .wrap.narrow { margin-left: max(20px, calc((100vw - 1120px) / 2)); }
+  .band-photo { width: min(1080px, calc(100% - 40px)); margin: -24px auto 48px; max-height: 520px; }
   .pkgs { grid-template-columns: repeat(3, 1fr); }
   .sticky { left: auto; right: 24px; bottom: 24px; border: 1px solid rgba(250, 246, 239, 0.2); }
 }
