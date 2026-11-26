@@ -82,6 +82,8 @@
 .package-features li { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-meta); line-height: 1.45; }
 .package-features svg { width: 16px; height: 16px; color: var(--color-positive-text); flex-shrink: 0; margin-top: 2px; }
 .package-note { font-size: var(--text-caption); color: var(--color-text-muted); margin: 12px 0 0; }
+.package-cta { margin-top: auto; padding-top: 16px; }
+.package-features + .package-cta { margin-top: 16px; }
 
 /* ---- Overview: highlights + description ---- */
 .highlight-list { display: grid; gap: 10px; margin: 0 0 24px; }

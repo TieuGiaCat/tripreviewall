@@ -9,6 +9,7 @@ const { layout } = require("./render");
 const authRoutes = require("./routes/authRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const toursRoutes = require("./routes/toursRoutes");
+const tourJsonImportRoutes = require("./routes/tourJsonImportRoutes");
 const blogRoutes = require("./routes/blogRoutes");
 const publicApi = require("./routes/publicApi");
 const sitemapRoute = require("./routes/sitemapRoute");
@@ -239,6 +240,15 @@ async function routeRequest(req, res) {
   }
   if (method === "GET" && pathname === "/admin/tours/export") {
     return toursRoutes.exportToursCsv(req, res, session);
+  }
+  if (method === "GET" && pathname === "/admin/tours/import-json") {
+    return tourJsonImportRoutes.showImportJsonForm(req, res, session);
+  }
+  if (method === "POST" && pathname === "/admin/tours/import-json") {
+    return tourJsonImportRoutes.previewImportJson(req, res, session);
+  }
+  if (method === "POST" && pathname === "/admin/tours/import-json/apply") {
+    return tourJsonImportRoutes.applyImportJson(req, res, session);
   }
   if (method === "GET" && pathname === "/admin/tours/import") {
     return toursRoutes.showImportForm(req, res, session);

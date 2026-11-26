@@ -141,6 +141,7 @@ async function listTours(req, res, user, urlObj) {
       </form>
       <a href="/admin/tours/new" class="btn btn-primary">+ New Tour</a>
       <a href="/admin/tours/import" class="btn btn-secondary">Import / Export</a>
+      <a href="/admin/tours/import-json" class="btn btn-secondary">Import JSON</a>
     </div>
 
     <table class="data-table">
@@ -168,7 +169,7 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
   const pk = d.packages || {};
   const pkItems = Array.isArray(pk.items) ? pk.items : [];
   // JSON for the client-side package editor; "<" escaped so a value can never close the <script>.
-  const pkJson = JSON.stringify(pkItems.map((p) => ({ name: p.name || "", price: p.price != null ? p.price : "", features: (p.features || []).join("\n") }))).replace(/</g, "\\u003c");
+  const pkJson = JSON.stringify(pkItems.map((p) => ({ name: p.name || "", price: p.price != null ? p.price : "", features: (p.features || []).join("\n"), bookingUrl: p.bookingUrl || "" }))).replace(/</g, "\\u003c");
 
   const islandOptions = ISLANDS.map(
     (isl) => `<option value="${isl}" ${tour.island === isl ? "selected" : ""}>${isl}</option>`
@@ -446,7 +447,8 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
           PACKAGE_DATA[i] = {
             name: el.querySelector('[name="pkgName_' + i + '"]').value,
             price: el.querySelector('[name="pkgPrice_' + i + '"]').value,
-            features: el.querySelector('[name="pkgItems_' + i + '"]').value
+            features: el.querySelector('[name="pkgItems_' + i + '"]').value,
+            bookingUrl: el.querySelector('[name="pkgUrl_' + i + '"]').value
           };
         });
         var n = parseInt(document.getElementById('packageCount').value, 10);
@@ -454,12 +456,15 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
         if (n > 10) n = 10;
         var html = '';
         for (var i = 0; i < n; i++) {
-          var p = PACKAGE_DATA[i] || { name: '', price: '', features: '' };
+          var p = PACKAGE_DATA[i] || { name: '', price: '', features: '', bookingUrl: '' };
           html += '<div class="package-edit" style="border:1px solid var(--color-border);border-radius:6px;padding:16px;margin-top:16px;">' +
             '<h3 style="margin:0 0 12px;font-size:15px;">Package ' + (i + 1) + '</h3>' +
             '<div class="form-row">' +
               '<div class="form-field"><label>Package name</label><input type="text" name="pkgName_' + i + '" value="' + escAttr(p.name) + '" placeholder="e.g. Premium Package"></div>' +
               '<div class="form-field"><label>Price (USD)</label><input type="number" step="0.01" min="0" name="pkgPrice_' + i + '" value="' + escAttr(p.price) + '" placeholder="e.g. 169"></div>' +
+            '</div>' +
+            '<div class="form-row full">' +
+              '<div class="form-field"><label>Booking link for this package (optional, FareHarbor affiliate URL)</label><input type="url" name="pkgUrl_' + i + '" value="' + escAttr(p.bookingUrl) + '" placeholder="https://fareharbor.com/embeds/book/…/items/123/?asn=fhdn&amp;asn-ref=popotours…"></div>' +
             '</div>' +
             '<div class="form-row full">' +
               '<div class="form-field"><label>What&#39;s included (one per line)</label><textarea name="pkgItems_' + i + '" style="min-height:120px;" placeholder="Fresh flower lei greeting&#10;All-you-can-eat luau feast&#10;Front section seating">' + escAttr(p.features) + '</textarea></div>' +
@@ -699,8 +704,9 @@ function bodyToTourData(body, existingData = {}) {
         const priceRaw = (body[`pkgPrice_${i}`] || "").trim();
         const price = priceRaw !== "" && !isNaN(Number(priceRaw)) ? Number(priceRaw) : null;
         const features = linesToArray(body[`pkgItems_${i}`]);
+        const bookingUrl = httpUrlOrEmpty(body[`pkgUrl_${i}`]);
         if (!name && price === null && !features.length) continue; // fully blank box
-        items.push({ name, price, features });
+        items.push(bookingUrl ? { name, price, features, bookingUrl } : { name, price, features });
       }
       return { show: body.showPackages === "1", items };
     })(),
@@ -1093,6 +1099,8 @@ async function applyFareharborLocationImport(csvRows) {
 module.exports = {
   listTours, newTourForm, createTour, editTourForm, updateTour, deleteTour, uploadTourImage, removeTourImage,
   exportToursCsv, showImportForm, importToursCsv, backfillFareharborIds,
+  // used by routes/tourJsonImportRoutes.js and tests
+  tourSeoScores, computeAggregate, bodyToTourData,
 };
 
 /* ============================================================
@@ -1231,6 +1239,7 @@ function renderImportForm({ report = null, backfillReport = null } = {}) {
       <p style="color:var(--color-text-muted);margin-top:8px;"><strong>Important:</strong> all rating fields (including "fareharbor_rating") must be on a <strong>0–5 scale</strong> to match the star display — not FareHarbor's own internal 0–100 "quality score."</p>
     </div>
 
+    <p style="margin:12px 0;">Need to load a whole tour page (content, packages, FAQ…)? Use <a href="/admin/tours/import-json">Import JSON</a>.</p>
     <a href="/admin/tours" class="btn btn-secondary">← Back to Tours</a>
   `;
 }

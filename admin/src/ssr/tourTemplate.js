@@ -6,6 +6,7 @@ const HERO_SIZES = "(min-width: 1280px) 1200px, 100vw";
 const HERO_WIDTHS = [400, 800, 1200, 1600];
 
 const { SITE_URL } = require("../siteConfig");
+const { checkLink } = require("../lib/affiliateLinks");
 const { currentSiteInfo } = require("../lib/siteInfo");
 const tc = require("./tourContent");
 
@@ -74,9 +75,16 @@ function variantSelectorHtml(variants) {
     </div>`;
 }
 
+/** A package's own booking link — only FareHarbor links that carry our affiliate IDs are shown. */
+function packageBookingUrl(p) {
+  const url = p && typeof p.bookingUrl === "string" ? p.bookingUrl.trim() : "";
+  if (!/^https:\/\//i.test(url)) return "";
+  return checkLink("fareharbor", url) === null ? url : "";
+}
+
 /** Side-by-side package comparison shown at the top of the Overview tab.
  * Only rendered when the admin ticked "Show packages" and filled at least one. */
-function packagesHtml(pk) {
+function packagesHtml(pk, tourSlug) {
   if (!pk || !pk.show) return "";
   const items = (pk.items || []).filter((p) => p && (p.name || (p.features && p.features.length)));
   if (!items.length) return "";
@@ -91,6 +99,7 @@ function packagesHtml(pk) {
                 <h3 class="package-name">${esc(p.name || "")}</h3>
                 ${p.price != null ? `<div class="package-price"><span class="package-price-amount">$${esc(fmt(Number(p.price)))}</span></div>` : ""}
                 ${p.features && p.features.length ? `<ul class="package-features">${p.features.map((f) => `<li>${check}<span>${esc(f)}</span></li>`).join("")}</ul>` : ""}
+                ${packageBookingUrl(p) ? `<a href="${esc(trackingUrl(tourSlug, "fareharbor", packageBookingUrl(p)))}" class="btn btn-primary btn-full package-cta" target="_blank" rel="noopener sponsored">Check availability</a>` : ""}
               </div>`).join("")}
             </div>
             <p class="package-note">Prices as listed by the operator — check availability for today's rate.</p>
@@ -429,7 +438,7 @@ ${siteHeader()}
     <div class="detail-layout">
       <div class="detail-main">
         <section class="detail-section content-tab-panel" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview" tabindex="0">
-          ${packagesHtml(tour.packages)}
+          ${packagesHtml(tour.packages, tour.slug)}
           <h2 class="detail-section-title">Overview</h2>
           ${tc.overviewHtml(tour.content, tour) || `
           <ul class="highlight-list">${(tour.highlights || []).map((h) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(h)}</li>`).join("")}</ul>
