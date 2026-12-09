@@ -1,18 +1,22 @@
 /* tripreviewall ad landing page.
    1. Logs every FareHarbor click with the site's existing endpoint (POST /api/log-click,
-      same as js/article.js). The link itself goes straight to FareHarbor.
+      same as js/article.js), marked src=landing so the Analytics page counts landing-page
+      clicks apart from tour-page clicks. The link itself goes straight to FareHarbor.
    2. On desktop, hides the sticky bar while the hero's own button is on screen. */
 (function () {
   var tour = document.body.getAttribute("data-tour");
-  document.addEventListener("click", function (e) {
+  function report(e) {
+    if (e.type === "auxclick" && e.button !== 1) return; // middle-click opens a new tab
     var a = e.target.closest && e.target.closest("a[data-fh]");
     if (!a || !tour) return;
-    var url = "/api/log-click?tour=" + encodeURIComponent(tour) + "&platform=fareharbor";
+    var url = "/api/log-click?tour=" + encodeURIComponent(tour) + "&platform=fareharbor&src=landing";
     try {
       if (navigator.sendBeacon) navigator.sendBeacon(url);
       else fetch(url, { method: "POST", keepalive: true });
     } catch (err) { /* never block the booking click */ }
-  });
+  }
+  document.addEventListener("click", report);
+  document.addEventListener("auxclick", report);
 
   var sticky = document.getElementById("sticky");
   var hero = document.querySelector(".hero-actions");

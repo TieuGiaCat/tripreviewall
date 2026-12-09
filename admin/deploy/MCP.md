@@ -10,13 +10,14 @@ Claude Code) work with the admin data through the Model Context Protocol
 | - | - |
 | `list_tours`, `get_tour` | Read tours (any status), full content, ratings, affiliate links |
 | `list_posts`, `get_post` | Read blog articles |
-| `affiliate_click_stats` | Affiliate clicks by tour / article / platform / day |
+| `affiliate_click_stats` | Real affiliate clicks (bots, bursts, repeats left out) by tour / article / platform / day / source (tour page, article, landing page); `group_by: flag` shows what was filtered |
 | `list_leads` | Contact and transportation enquiries |
 | `recent_admin_activity` | Audit Log |
 | `check_tour_json` | Dry run of Admin → Tours → Import JSON (writes nothing) |
 | `import_tour_json` | Create/update a tour from JSON; `publish: true` puts it live |
 | `create_post`, `update_post` | Write blog articles; `publish: true` puts a new one live; live posts are rebuilt on update |
 | `set_tour_status`, `set_post_status` | Publish or switch back to Draft |
+| `add_image_from_url` | Download an image (https URL) as WebP into /uploads/media/, then add it to a tour gallery, set a post's featured image, or just return its site URL; live pages are rebuilt |
 | `search_console_performance` | GSC clicks / impressions / CTR / position by query, page, country, device, date |
 | `search_console_inspect_url`, `search_console_sitemaps` | GSC index status of a URL; submitted sitemaps |
 | `analytics_report`, `analytics_realtime` | GA4 reports (any dimensions/metrics); last 30 minutes |
