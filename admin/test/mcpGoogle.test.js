@@ -145,13 +145,18 @@ test("google_ads_list_accounts and google_ads_performance", async () => {
     if (tokenOk(url)) return tokenOk(url);
     if (url.endsWith("customers:listAccessibleCustomers")) return [200, { resourceNames: ["customers/1234567890"] }];
     const q = JSON.parse(init.body).query;
-    if (/FROM customer$/.test(q)) return [200, { results: [{ customer: { id: "1234567890", descriptiveName: "Mauka", currencyCode: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED" } }] }];
+    if (/FROM customer$/.test(q)) return [200, { results: [{ customer: { id: "1234567890", descriptiveName: "Mauka", currencyCode: "USD", timeZone: "Pacific/Honolulu", manager: true, status: "ENABLED" } }] }];
+    if (/FROM customer_client/.test(q)) return [200, { results: [{ customerClient: { id: "5555555555", descriptiveName: "Ads 01", currencyCode: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED", level: "1" } }] }];
     return [200, { results: [{ campaign: { id: "9", name: "Luau Search", status: "ENABLED", advertisingChannelType: "SEARCH" },
       metrics: { impressions: "1000", clicks: "50", costMicros: "25000000", conversions: 2, conversionsValue: 300 } }] }];
   }, async (calls) => {
     const l = await mcp.handleMessage(rpc("google_ads_list_accounts", {}));
     assert.strictEqual(l.result.isError, false, l.result.content[0].text);
-    assert.deepStrictEqual(l.result.structuredContent.accounts[0], { customerId: "1234567890", name: "Mauka", currency: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED" });
+    assert.deepStrictEqual(l.result.structuredContent.accounts, [
+      { customerId: "1234567890", loginCustomerId: "1234567890", name: "Mauka", currency: "USD", timeZone: "Pacific/Honolulu", manager: true, status: "ENABLED" },
+      { customerId: "5555555555", loginCustomerId: "1234567890", name: "Ads 01", currency: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED" },
+    ]);
+    assert.ok(calls.filter((c) => c.url.endsWith("googleAds:search")).every((c) => c.init.headers["login-customer-id"] === "1234567890"));
     assert.ok(calls.find((c) => c.url.includes("oauth2")).init.body.toString().length > 0);
     const p = await mcp.handleMessage(rpc("google_ads_performance", { customer_id: "123-456-7890", start_date: "2026-11-01", end_date: "2026-11-30", campaign_name_contains: "Lu'au_%", login_customer_id: "111-222-3333" }));
     assert.strictEqual(p.result.isError, false, p.result.content[0].text);
