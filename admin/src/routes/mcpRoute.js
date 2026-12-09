@@ -12,6 +12,7 @@
  * Claude can create/update tours and posts and publish or unpublish them, so
  * the owner never has to push content by hand. It can never delete anything
  * or touch users/settings. Every write goes to the Audit Log as "claude-mcp".
+ * It can also read Google Search Console and GA4 (mcpGoogleTools.js).
  */
 const crypto = require("crypto");
 const db = require("../db"); // db.query (not destructured) so tests can stub it
@@ -486,6 +487,9 @@ const TOOLS = [
   },
 ];
 
+// Read-only Google Search Console + GA4 tools (need GOOGLE_SA_KEY_FILE etc. in .env)
+TOOLS.push(...require("./mcpGoogleTools")(ToolError));
+
 /* ---------- publish helpers (same steps as saving the admin edit forms) ---------- */
 function genProblems(list, result) {
   if (!result) return;
@@ -553,7 +557,7 @@ async function handleMessage(msg) {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "tripreviewall-admin", title: "Tripreviewall Admin", version: "0.1.0" },
-        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Nothing can be deleted through this connector.",
+        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Nothing can be deleted through this connector. search_console_* and analytics_* tools read Google Search Console and GA4 data for the site (read only).",
       });
     }
     case "ping": return ok({});
