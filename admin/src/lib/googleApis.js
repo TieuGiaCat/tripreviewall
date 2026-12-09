@@ -1,10 +1,13 @@
 /**
  * Minimal read-only Google API client for the MCP endpoint: Search Console
- * and Google Analytics 4 (Data API), authenticated as a service account.
- * No extra npm packages: the JWT is signed with Node's crypto and the calls
- * use the built-in fetch (Node 18+).
+ * and Google Analytics 4 (Data API). Two ways to sign in (no extra npm packages,
+ * built-in fetch, Node 18+):
  *
- *   GOOGLE_SA_KEY_FILE  absolute path of the service-account JSON key
+ *   GOOGLE_OAUTH_TOKEN_FILE  the owner's own Google login: JSON with client_id,
+ *                            client_secret, refresh_token, written once by
+ *                            `npm run google-login` (preferred when set)
+ *   GOOGLE_SA_KEY_FILE       or a service-account JSON key (JWT signed with crypto)
+ *
  *   GSC_SITE_URL        Search Console property, default sc-domain:tripreviewall.com
  *   GA4_PROPERTY_ID     numeric GA4 property id
  */
@@ -21,15 +24,20 @@ class GoogleError extends Error {}
 
 const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
+const oauthFile = () => (process.env.GOOGLE_OAUTH_TOKEN_FILE || "").trim();
+
+function readJsonFile(file, envName) {
+  let stat;
+  try { stat = fs.statSync(file); } catch { throw new GoogleError(`The Google file ${file} (${envName}) was not found on the server.`); }
+  try { return { stat, json: JSON.parse(fs.readFileSync(file, "utf8")) }; } catch { throw new GoogleError(`The Google file ${file} (${envName}) is not valid JSON.`); }
+}
+
 let keyCache = null; // { file, mtimeMs, key }
 function loadKey() {
   const file = (process.env.GOOGLE_SA_KEY_FILE || "").trim();
-  if (!file) throw new GoogleError("Google is not set up on the server yet: GOOGLE_SA_KEY_FILE is empty in admin/.env.");
-  let stat;
-  try { stat = fs.statSync(file); } catch { throw new GoogleError(`The Google key file ${file} (GOOGLE_SA_KEY_FILE) was not found on the server.`); }
+  if (!file) throw new GoogleError("Google is not set up on the server yet: set GOOGLE_OAUTH_TOKEN_FILE (run npm run google-login) or GOOGLE_SA_KEY_FILE in admin/.env.");
+  const { stat, json: key } = readJsonFile(file, "GOOGLE_SA_KEY_FILE");
   if (keyCache && keyCache.file === file && keyCache.mtimeMs === stat.mtimeMs) return keyCache.key;
-  let key;
-  try { key = JSON.parse(fs.readFileSync(file, "utf8")); } catch { throw new GoogleError(`The Google key file ${file} is not valid JSON.`); }
   if (!key.client_email || !key.private_key) throw new GoogleError("The Google key file has no client_email/private_key: download a JSON key of a service account.");
   keyCache = { file, mtimeMs: stat.mtimeMs, key };
   return key;
@@ -48,6 +56,7 @@ function signJwt(key, scope, now = Math.floor(Date.now() / 1000)) {
 
 const tokens = new Map(); // scope -> { token, exp }
 async function accessToken(scope) {
+  if (oauthFile()) return oauthAccessToken();
   const key = loadKey();
   const cached = tokens.get(`${key.client_email} ${scope}`);
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
@@ -64,6 +73,29 @@ async function accessToken(scope) {
   return body.access_token;
 }
 
+/** Access token from the owner's stored refresh token (covers both scopes). */
+async function oauthAccessToken() {
+  const file = oauthFile();
+  const { json: t } = readJsonFile(file, "GOOGLE_OAUTH_TOKEN_FILE");
+  if (!t.client_id || !t.client_secret || !t.refresh_token) throw new GoogleError(`${file} has no client_id/client_secret/refresh_token: run npm run google-login again.`);
+  const cached = tokens.get(`oauth ${t.refresh_token}`);
+  if (cached && cached.exp > Date.now() + 60_000) return cached.token;
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", client_id: t.client_id, client_secret: t.client_secret, refresh_token: t.refresh_token }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.access_token) {
+    const hint = body.error === "invalid_grant"
+      ? " The Google login expired or was revoked (an OAuth app left in Testing expires after 7 days: set it to In production). Run npm run google-login again."
+      : "";
+    throw new GoogleError(`Google sign-in failed (${res.status}): ${body.error_description || body.error || "no access token"}.${hint}`);
+  }
+  tokens.set(`oauth ${t.refresh_token}`, { token: body.access_token, exp: Date.now() + (Number(body.expires_in) || 3600) * 1000 });
+  return body.access_token;
+}
+
 /** Call a Google API with the service account. which: "gsc" | "ga4". */
 async function googleApi(which, url, { method = "GET", body } = {}) {
   const token = await accessToken(SCOPES[which]);
@@ -76,12 +108,12 @@ async function googleApi(which, url, { method = "GET", body } = {}) {
   if (res.ok) return out;
   const msg = (out.error && out.error.message) || res.statusText;
   if (res.status === 403 || res.status === 404) {
-    const who = serviceAccountEmail();
+    const who = oauthFile() ? "the Google account used in npm run google-login" : serviceAccountEmail();
     const where = which === "gsc"
       ? `Search Console (Settings → Users and permissions) for ${gscSite()}`
       : `GA4 property ${process.env.GA4_PROPERTY_ID || "?"} (Admin → Property access management, role Viewer)`;
     const api = which === "gsc" ? "Google Search Console API" : "Google Analytics Data API";
-    throw new GoogleError(`Google refused (${res.status}): ${msg}\nCheck that ${who || "the service account"} is added in ${where}, and that the ${api} is enabled in the Google Cloud project.`);
+    throw new GoogleError(`Google refused (${res.status}): ${msg}\nCheck that ${who || "the service account"} has access in ${where}, and that the ${api} is enabled in the Google Cloud project.`);
   }
   throw new GoogleError(`Google API error (${res.status}): ${msg}`);
 }
@@ -95,4 +127,4 @@ function ga4Property() {
 
 function _resetForTests() { keyCache = null; tokens.clear(); }
 
-module.exports = { googleApi, gscSite, ga4Property, serviceAccountEmail, signJwt, GoogleError, SCOPES, _resetForTests };
+module.exports = { TOKEN_URL, googleApi, gscSite, ga4Property, serviceAccountEmail, signJwt, GoogleError, SCOPES, _resetForTests };

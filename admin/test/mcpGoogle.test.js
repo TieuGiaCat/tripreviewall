@@ -106,3 +106,35 @@ test("relative dates", () => {
   assert.match(toDate("7daysAgo"), /^\d{4}-\d{2}-\d{2}$/);
   assert.strictEqual(toDate("garbage"), null);
 });
+
+test("OAuth refresh token is used when GOOGLE_OAUTH_TOKEN_FILE is set", async () => {
+  const tf = path.join(path.dirname(keyFile), "oauth.json");
+  fs.writeFileSync(tf, JSON.stringify({ client_id: "cid", client_secret: "csec", refresh_token: "1//rt" }));
+  setEnv(); process.env.GOOGLE_OAUTH_TOKEN_FILE = tf;
+  try {
+    await withFetch((url) => tokenOk(url) || [200, { sitemap: [{ path: "https://tripreviewall.com/sitemap.xml" }] }], async (calls) => {
+      const r = await mcp.handleMessage(rpc("search_console_sitemaps", {}));
+      assert.strictEqual(r.result.isError, false, r.result.content[0].text);
+      const form = new URLSearchParams(String(calls[0].init.body));
+      assert.strictEqual(form.get("grant_type"), "refresh_token");
+      assert.strictEqual(form.get("refresh_token"), "1//rt");
+      await mcp.handleMessage(rpc("analytics_realtime", {}));
+      assert.strictEqual(calls.filter((c) => c.url.includes("oauth2")).length, 1, "one token for both APIs");
+    });
+    await withFetch((url) => (url.includes("oauth2") ? [400, { error: "invalid_grant" }] : [200, {}]), async () => {
+      google._resetForTests();
+      const r = await mcp.handleMessage(rpc("search_console_sitemaps", {}));
+      assert.match(r.result.content[0].text, /google-login again/);
+    });
+  } finally { delete process.env.GOOGLE_OAUTH_TOKEN_FILE; }
+});
+
+test("google-login accepts the pasted localhost address or a bare code", () => {
+  const { codeFrom, readClient } = require("../src/google-login");
+  assert.strictEqual(codeFrom("http://localhost/?code=4%2F0Abc&scope=x"), "4/0Abc");
+  assert.strictEqual(codeFrom("4%2F0Abc"), "4/0Abc");
+  assert.throws(() => codeFrom("http://localhost/?error=access_denied"), /access_denied/);
+  const cf = path.join(path.dirname(keyFile), "client.json");
+  fs.writeFileSync(cf, JSON.stringify({ installed: { client_id: "a", client_secret: "b" } }));
+  assert.deepStrictEqual(readClient(cf), { client_id: "a", client_secret: "b" });
+});

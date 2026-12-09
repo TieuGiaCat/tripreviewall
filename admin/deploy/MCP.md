@@ -40,17 +40,26 @@ Rotate the token by changing `MCP_TOKEN`, restarting PM2 and updating the connec
 
 ## Google Search Console + GA4 (read only)
 
-Code: `admin/src/lib/googleApis.js`, `admin/src/routes/mcpGoogleTools.js`. Uses a
-Google Cloud service account (no npm packages added).
+Code: `admin/src/lib/googleApis.js`, `admin/src/routes/mcpGoogleTools.js`,
+`admin/src/google-login.js`. No npm packages added.
 
-1. Google Cloud: create a project, enable **Google Search Console API** and
-   **Google Analytics Data API**, create a service account, add a JSON key.
-2. Search Console → Settings → Users and permissions → add the service-account
-   email as **Restricted**. GA4 → Admin → Property access management → add it as **Viewer**.
-3. Copy the key to the VPS outside the repo: `/home/deploy/secrets/google-sa.json`, `chmod 600`.
-4. `.env`: `GOOGLE_SA_KEY_FILE=/home/deploy/secrets/google-sa.json`,
-   `GSC_SITE_URL=sc-domain:tripreviewall.com` (or `https://tripreviewall.com/` for a URL-prefix property),
-   `GA4_PROPERTY_ID=<number>`; then `pm2 restart tripreviewall-admin --update-env`.
-5. In Claude, reconnect/refresh the connector so it sees the new tools.
+### Option A (recommended): the owner's own Google login (OAuth)
 
-Errors name what is missing (key file, property id, or which account needs access).
+1. Google Cloud: enable **Google Search Console API** (and **Google Analytics Data API**).
+2. Google Auth Platform → Branding/Audience: app name, External, then **Publish app**
+   (In production). An app left in *Testing* loses its login after 7 days.
+3. Clients → Create client → **Desktop app** → download the JSON.
+4. Copy it to `/home/deploy/secrets/client_secret.json` on the VPS, then
+   `cd ~/tripreviewall/admin && npm run google-login -- /home/deploy/secrets/client_secret.json`.
+   Open the printed link, sign in, Allow (click Advanced → Go to … on the "unverified app"
+   screen), copy the `http://localhost/?code=…` address back into the terminal.
+5. `.env`: `GOOGLE_OAUTH_TOKEN_FILE=/home/deploy/secrets/google-oauth.json`,
+   `GSC_SITE_URL=sc-domain:tripreviewall.com` (or `https://tripreviewall.com/`),
+   `GA4_PROPERTY_ID=<number>` (optional), then `pm2 restart tripreviewall-admin --update-env`.
+
+### Option B: service account
+
+Set `GOOGLE_SA_KEY_FILE` to a service-account JSON key and add its email in
+Search Console (Restricted) and GA4 (Viewer). Option A wins when both are set.
+
+Errors name what is missing. Reconnect the connector in Claude to see new tools.
