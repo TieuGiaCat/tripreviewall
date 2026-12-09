@@ -41,9 +41,11 @@ function postFilePath(slug) {
  * with whatever is currently saved.
  */
 /**
- * Makes a tracking snippet consent-gated: every executable <script> becomes
- * <script type="text/plain" data-consent="analytics"> (inert until
- * js/consent.js re-activates it after "Accept"), and <noscript> fallbacks —
+ * Makes a tracking snippet consent-gated: Google tags (gtag.js / GTM) stay
+ * live and follow Consent Mode v2 (CONSENT_DEFAULTS); every other executable
+ * <script> (Meta Pixel etc.) becomes <script type="text/plain"
+ * data-consent="analytics"> (inert until js/consent.js re-activates it after
+ * "Accept"), and <noscript> fallbacks —
  * e.g. GTM's tracking iframe — are dropped, since a no-JS visitor can never
  * give consent. Scripts that already declare a non-JS type (JSON etc.) are
  * left as they are.
@@ -51,13 +53,38 @@ function postFilePath(slug) {
 function gateForConsent(snippet) {
   return String(snippet || "")
     .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, "")
-    .replace(/<script\b([^>]*)>/gi, (tag, attrs) => {
+    .replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (tag, attrs, body) => {
       const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
       if (type && !/^(text|application)\/(javascript|ecmascript)$|^module$/i.test(type)) return tag;
+      // Google tags (gtag.js / GTM) honour Consent Mode v2, set by
+      // CONSENT_DEFAULTS below, so they load right away: Google itself keeps
+      // them cookieless where consent is denied (EEA/UK/CH by default).
+      if (isGoogleTag(attrs, body)) return tag;
       const cleaned = attrs.replace(/\btype\s*=\s*["']?[^"'\s>]+["']?/i, "");
-      return `<script type="text/plain" data-consent="analytics"${cleaned}>`;
+      return `<script type="text/plain" data-consent="analytics"${cleaned}>${body}</script>`;
     });
 }
+
+function isGoogleTag(attrs, body) {
+  return /googletagmanager\.com\/(gtag\/js|gtm\.js)/i.test(attrs + " " + body) || /^\s*window\.dataLayer\s*=[\s\S]*\bgtag\(\s*['"](js|config)['"]/.test(body);
+}
+
+/* Google Consent Mode v2 defaults, written before any tracking snippet.
+   Visitors in the EEA, UK and Switzerland start with everything denied
+   (Google applies the region by IP); everyone else starts granted, so US
+   visits are measured without a click. The banner (js/consent.js) still
+   lets anyone reject, and a saved choice or Global Privacy Control
+   overrides the default on every page before the tags run. */
+const CONSENT_REGIONS = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "CH"];
+const CONSENT_DEFAULTS = `<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.trvConsentMode=true;
+(function(){var d={ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied"},g={ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"},c=null;
+try{c=(JSON.parse(localStorage.getItem("trv_consent_v1")||"null")||{}).choice||null}catch(e){}
+if(navigator.globalPrivacyControl)c="denied";
+gtag("consent","default",Object.assign({wait_for_update:500,region:${JSON.stringify(CONSENT_REGIONS)}},d));
+gtag("consent","default",g);
+if(c==="denied")gtag("consent","update",d);else if(c==="granted")gtag("consent","update",g);})();
+</script>`;
 
 async function injectTracking(html) {
   html = ensureSocialTags(html);
@@ -67,7 +94,7 @@ async function injectTracking(html) {
     const head = gateForConsent(headScripts).trim();
     const body = gateForConsent(bodyScripts).trim();
     // Function replacers: a "$" inside a snippet must not be read as a replacement pattern.
-    if (head) html = html.replace("<head>", () => `<head>\n${head}`);
+    if (head || body) html = html.replace("<head>", () => `<head>\n${CONSENT_DEFAULTS}${head ? "\n" + head : ""}`);
     if (body) html = html.replace("<body>", () => `<body>\n${body}`);
     if (head || body) {
       html = html.replace("</body>", () => `<script src="/js/consent.js?v=${assetV()}" defer></script>\n</body>`);
@@ -411,4 +438,5 @@ module.exports = {
   whenIdle,
   generateTourFile, removeTourFile, generatePostFile, removePostFile,
   isReservedSlug, regenerateListingPages, regenerateAllPages, generateStaticPages, SITE_ROOT,
+  gateForConsent, CONSENT_DEFAULTS,
 };
