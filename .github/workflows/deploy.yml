@@ -41,10 +41,17 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          # Tolerate stray spaces, line breaks or <> pasted into the secret.
+          HOST=$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]<>"')
+          HOST=${HOST#*@}
+          if ! printf '%s' "$HOST" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[A-Za-z0-9.-]+$'; then
+            echo "::error::DEPLOY_HOST must be only the VPS IP (e.g. 1.2.3.4). It has ${#HOST} characters after cleanup."
+            exit 1
+          fi
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # The server runs admin/deploy/deploy.sh for this key whatever command is sent.
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "deploy@$DEPLOY_HOST" deploy
+            "deploy@$HOST" deploy
