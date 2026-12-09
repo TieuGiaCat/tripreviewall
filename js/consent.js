@@ -1,17 +1,29 @@
 /* ============================================================
    tripreviewall.com — cookie consent
-   Tracking snippets saved in Admin → Settings → Tracking (Google Tag
-   Manager, GA, Meta Pixel…) are written into pages as
-   <script type="text/plain" data-consent="analytics"> — inert.
-   They only run after the visitor clicks "Accept". "Reject" (or no
-   choice) keeps them off. The choice can be changed any time from the
-   "Cookie settings" link added to the footer.
-   This file is only included on pages that actually carry such scripts.
+   Google tags (Google Tag Manager / GA4) use Google Consent Mode v2: the
+   page head sets the defaults (denied in the EEA, UK and Switzerland,
+   granted elsewhere) and re-applies a saved choice or Global Privacy
+   Control before the tags load. This banner records the visitor's choice
+   and sends it to Google with gtag("consent", "update", …).
+   Any other tracking snippet saved in Admin → Settings → Tracking (Meta
+   Pixel…) is still written as <script type="text/plain"
+   data-consent="analytics"> and only runs after "Accept".
+   The choice can be changed any time from the "Cookie settings" link
+   added to the footer.
+   This file is only included on pages that carry tracking snippets.
    ============================================================ */
 (function () {
   var KEY = "trv_consent_v1";
+  var consentMode = !!window.trvConsentMode;
   var blocked = document.querySelectorAll('script[type="text/plain"][data-consent]');
-  if (!blocked.length) return;
+  if (!blocked.length && !consentMode) return;
+
+  function setGoogleConsent(state) {
+    if (!consentMode || typeof window.gtag !== "function") return;
+    window.gtag("consent", "update", {
+      ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state
+    });
+  }
 
   function readChoice() {
     try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && v.choice; } catch (e) { return null; }
@@ -73,8 +85,8 @@
   banner.hidden = true;
   banner.innerHTML =
     '<h2 id="trv-consent-title">Cookies on Tripreviewall</h2>' +
-    "<p>We'd like to use optional analytics and marketing cookies (Google Tag Manager / Google Analytics) to see which guides are useful. " +
-    "They stay off unless you accept. Reading the site and booking links work the same either way. " +
+    "<p>We use analytics and marketing cookies (Google Analytics / Google Ads) to see which guides are useful and which ads work. " +
+    "You can reject them now or later from \"Cookie settings\" in the footer. Reading the site and booking links work the same either way. " +
     '<a href="/privacy-policy">Privacy Policy</a></p>' +
     '<div class="trv-consent-actions">' +
     '<button type="button" class="trv-consent-reject">Reject</button>' +
@@ -85,11 +97,11 @@
   function hide() { banner.hidden = true; }
 
   banner.querySelector(".trv-consent-accept").addEventListener("click", function () {
-    saveChoice("granted"); hide(); activate();
+    saveChoice("granted"); hide(); setGoogleConsent("granted"); activate();
   });
   banner.querySelector(".trv-consent-reject").addEventListener("click", function () {
     var wasActive = activated;
-    saveChoice("denied"); hide(); clearAnalyticsCookies();
+    saveChoice("denied"); hide(); setGoogleConsent("denied"); clearAnalyticsCookies();
     if (wasActive) location.reload(); // scripts already running can't be unloaded — reload without them
   });
 
