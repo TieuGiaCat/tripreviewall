@@ -57,4 +57,20 @@ function telHref(phone) {
   return String(phone || "").replace(/[^\d+]/g, "");
 }
 
-module.exports = { loadSiteInfo, ensureSiteInfo, saveSiteInfo, currentSiteInfo, telHref };
+/**
+ * Opening hours for US visitors: 24-hour times become 12-hour ones,
+ * "Mon–Fri 8:30–20:00" → "Mon–Fri 8:30 AM–8 PM". Text that already says
+ * AM/PM is left alone.
+ */
+function usHours(text) {
+  const s = String(text || "");
+  if (/\b[ap]\.?m\b/i.test(s)) return s;
+  return s.replace(/\b([01]?\d|2[0-4]):([0-5]\d)\b/g, (_, h, m) => {
+    h = Number(h) % 24;
+    const ampm = h < 12 ? "AM" : "PM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}${m === "00" ? "" : ":" + m} ${ampm}`;
+  });
+}
+
+module.exports = { loadSiteInfo, ensureSiteInfo, saveSiteInfo, currentSiteInfo, telHref, usHours };

@@ -61,10 +61,10 @@ function getFilteredSorted() {
     (!atState.query || matchesKeyword(t, atState.query))
   );
   switch (atState.sort) {
-    case "highest-rated": list.sort((a, b) => (b.aggregatedRating || 0) - (a.aggregatedRating || 0)); break;
+    case "highest-rated": list.sort((a, b) => byRatingScore(a, b) || a.title.localeCompare(b.title)); break;
     case "price-low": list.sort((a, b) => (a.priceFrom ?? Infinity) - (b.priceFrom ?? Infinity)); break;
     case "price-high": list.sort((a, b) => (b.priceFrom ?? -1) - (a.priceFrom ?? -1)); break;
-    default: list.sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || a.title.localeCompare(b.title));
+    default: list.sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || byRatingScore(a, b) || a.title.localeCompare(b.title));
   }
   return list;
 }

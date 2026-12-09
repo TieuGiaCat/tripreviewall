@@ -1,5 +1,6 @@
 const { query } = require("../db");
 const { LEGACY_EDITORS_PICK_SLUGS } = require("../siteConfig");
+const { ratingSummary, ratingDistribution, ratingScore } = require("../lib/tourRating");
 
 /**
  * Maps a DB row (id, slug, status, island, price_from, data{...}) to the
@@ -10,6 +11,7 @@ const { LEGACY_EDITORS_PICK_SLUGS } = require("../siteConfig");
  */
 function toPublicShape(row) {
   const d = row.data || {};
+  const rating = ratingSummary(d);
   return {
     slug: row.slug,
     title: d.name || row.slug,
@@ -38,28 +40,14 @@ function toPublicShape(row) {
     location: d.location || null,
     bookingLinks: d.bookingLinks || {},
     priceFrom: row.price_from != null ? Number(row.price_from) : null,
-    aggregatedRating: d.aggregatedRating ? Number(d.aggregatedRating) : researchedAggregate(d).rating,
-    reviewCountTotal: d.reviewCountTotal ? Number(d.reviewCountTotal) : researchedAggregate(d).count,
-    ratingDistribution: d.ratingDistribution || { star5: 0, star4: 0, star3: 0, star2: 0, star1: 0 },
+    // Real ratings only (see lib/tourRating.js): null when none were collected.
+    aggregatedRating: rating.rating,
+    reviewCountTotal: rating.count,
+    ratingSource: rating.source,
+    ratingSourceCount: rating.sources,
+    ratingScore: ratingScore(rating),
+    ratingDistribution: ratingDistribution(d),
   };
-}
-
-/**
- * When Admin tab 2 holds no ratings, fall back to the researched public scores
- * in data.content.review.ratings: count-weighted average over platforms that
- * show a review count; platforms without a count don't affect the average.
- */
-function researchedAggregate(d) {
-  const list = d && d.content && d.content.review && Array.isArray(d.content.review.ratings) ? d.content.review.ratings : [];
-  let sum = 0, n = 0, plain = [];
-  for (const r of list) {
-    const rating = Number(r && r.rating), count = Number(r && r.count);
-    if (!(rating > 0)) continue;
-    if (count > 0) { sum += rating * count; n += count; } else plain.push(rating);
-  }
-  if (n > 0) return { rating: Math.round((sum / n) * 10) / 10, count: n };
-  if (plain.length) return { rating: Math.round((plain.reduce((a, b) => a + b, 0) / plain.length) * 10) / 10, count: null };
-  return { rating: null, count: null };
 }
 
 /** Only what a tour card needs (C8) — ~10× smaller than the full shape. */
@@ -68,7 +56,7 @@ function toCardShape(row) {
   return {
     slug: t.slug, title: t.title, company: t.company, island: t.island, tourType: t.tourType,
     gallery: t.gallery.slice(0, 1), priceFrom: t.priceFrom, aggregatedRating: t.aggregatedRating,
-    reviewCountTotal: t.reviewCountTotal, editorsPick: t.editorsPick,
+    reviewCountTotal: t.reviewCountTotal, ratingSource: t.ratingSource, ratingScore: t.ratingScore, editorsPick: t.editorsPick,
     fareharborRegularLink: t.fareharborRegularLink ? "1" : "", // only "is there one?" matters for the card
     bookingLinks: { fareharbor: { show: !(t.bookingLinks.fareharbor && t.bookingLinks.fareharbor.show === false) } },
   };

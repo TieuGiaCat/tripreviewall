@@ -2,6 +2,14 @@ const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
 const { imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl } = require("./sharedHtml");
 const { sanitizeHtml } = require("../lib/sanitizeHtml");
+const { ratingCountLabel } = require("../lib/tourRating");
+
+/** "4.8★ · 1,234 on TripAdvisor" — empty when the tour has no collected rating. */
+function ratingText(tour) {
+  if (!(tour.aggregatedRating > 0)) return "";
+  const label = ratingCountLabel({ rating: tour.aggregatedRating, count: tour.reviewCountTotal, source: tour.ratingSource });
+  return `${Number(tour.aggregatedRating).toFixed(1)}★${label ? ` · ${label}` : ""}`;
+}
 
 const { SITE_URL } = require("../siteConfig");
 
@@ -21,7 +29,7 @@ function inlineTourCardHtml(tour) {
       <div style="flex:1;">
         <div class="inline-tour-eyebrow">Featured Tour</div>
         <h3 class="inline-tour-title">${esc(tour.title)}</h3>
-        <div class="inline-tour-rating">${(tour.aggregatedRating || 0).toFixed(1)}★ · ${(tour.reviewCountTotal || 0).toLocaleString()} reviews</div>
+        ${ratingText(tour) ? `<div class="inline-tour-rating">${esc(ratingText(tour))}</div>` : ""}
         <div class="inline-tour-diff">${esc(tour.company)} — ${esc(tour.duration)}, ${esc((tour.tourType || "").toLowerCase())}.</div>
         <div class="inline-tour-footer">
           <span class="inline-tour-price">${tour.priceFrom != null ? `From $${esc(tour.priceFrom)}` : "Price on request"}</span>
@@ -40,7 +48,7 @@ function sidebarTourCardInner(tour) {
         <div class="sidebar-affiliate-label">Featured Tour</div>
         <div class="sidebar-affiliate-img" style="background:linear-gradient(135deg,#5C8A72,#0B3B4F);">${coverImg(img, { widths: [400, 800], sizes: "300px", alt: tour.title })}</div>
         <h4 class="sidebar-affiliate-title">${esc(tour.title)}</h4>
-        <div style="font-size:var(--text-meta);">${(tour.aggregatedRating || 0).toFixed(1)}★ (${(tour.reviewCountTotal || 0).toLocaleString()})</div>
+        ${ratingText(tour) ? `<div style="font-size:var(--text-meta);">${esc(ratingText(tour))}</div>` : ""}
         <ul class="sidebar-affiliate-bullets">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.duration)}</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.tourType)}</li>
@@ -65,7 +73,7 @@ function mobileTourBarHtml(tour) {
     ${img ? `<img src="${esc(imgUrl(img, 160))}" width="48" height="48" alt="" loading="lazy" decoding="async">` : ""}
     <span class="article-tour-bar-text">
       <span class="article-tour-bar-title">${esc(tour.title)}</span>
-      <span class="article-tour-bar-meta">${tour.priceFrom != null ? `From <strong>$${esc(tour.priceFrom)}</strong>` : "Price on request"}${tour.aggregatedRating ? ` · ${Number(tour.aggregatedRating).toFixed(1)}★` : ""}</span>
+      <span class="article-tour-bar-meta">${tour.priceFrom != null ? `From <strong>$${esc(tour.priceFrom)}</strong>` : "Price on request"}${tour.aggregatedRating > 0 ? ` · ${Number(tour.aggregatedRating).toFixed(1)}★` : ""}</span>
     </span>
   </a>
   <a href="/tours/${esc(tour.slug)}" class="btn btn-primary">View tour &amp; reviews</a>

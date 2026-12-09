@@ -2,6 +2,7 @@ const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
 const { tourCardHtml, imgUrl, coverImg } = require("./sharedHtml");
 const { ISLANDS } = require("./islands");
+const { ratingSources } = require("../lib/tourRating");
 
 const { SITE_URL, CATEGORY_GRADIENTS, DEFAULT_GRADIENT } = require("../siteConfig");
 
@@ -17,11 +18,30 @@ function blogCardHtml(p) {
     </a>`;
 }
 
+/** Review platforms named in the tours' collected ratings, most used first. */
+function platformsInUse(tours) {
+  const counts = {};
+  for (const t of tours) for (const s of ratingSources(t)) {
+    if (/website|\./.test(s.name)) continue; // operator sites and small listing sites
+    counts[s.name] = (counts[s.name] || 0) + 1;
+  }
+  return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+}
+
+/** Top Rated: Editor's Picks first, then the review-weighted score (lib/tourRating.js). */
+function topRated(a, b) {
+  return (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || (b.ratingScore || -1) - (a.ratingScore || -1) || a.title.localeCompare(b.title);
+}
+
 function renderHomeHtml(tours, posts, islandCounts, destinationsBySlug = {}) {
-  const featured = tours
-    .slice()
-    .sort((a, b) => (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || (b.aggregatedRating || 0) - (a.aggregatedRating || 0))
+  // One tour per operator, so a company-wide review count can't fill the row.
+  const seen = new Set();
+  const featured = tours.slice().sort(topRated)
+    .filter((t) => { const k = (t.company || t.slug).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, 8);
+  const platforms = platformsInUse(tours);
+  const rated = tours.filter((t) => t.aggregatedRating > 0).length;
+  const platformList = platforms.length > 4 ? `${platforms.slice(0, 4).join(", ")} and ${platforms.length - 4} more` : platforms.join(", ");
   const latestPosts = [...posts].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 3);
 
   return `<!DOCTYPE html>
@@ -30,17 +50,17 @@ function renderHomeHtml(tours, posts, islandCounts, destinationsBySlug = {}) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tripreviewall — Honest Hawaii Tour Reviews</title>
-<meta name="description" content="We aggregate real Hawaii tour reviews from TripAdvisor, GetYourGuide and verified bookings — then show you the full picture, 5-star and 1-star alike.">
+<meta name="description" content="We read real Hawaii tour reviews on Google, TripAdvisor, Viator and more — then show you the full picture, 5-star and 1-star alike.">
 <link rel="canonical" href="${SITE_URL}/">
 <link rel="alternate" type="application/rss+xml" title="Tripreviewall Blog RSS Feed" href="${SITE_URL}/rss.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tripreviewall">
 <meta property="og:title" content="Tripreviewall — Honest Hawaii Tour Reviews">
-<meta property="og:description" content="We aggregate real Hawaii tour reviews — then show you the full picture, 5-star and 1-star alike.">
+<meta property="og:description" content="We read real Hawaii tour reviews — then show you the full picture, 5-star and 1-star alike.">
 <meta property="og:url" content="${SITE_URL}/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Tripreviewall — Honest Hawaii Tour Reviews">
-<meta name="twitter:description" content="We aggregate real Hawaii tour reviews — then show you the full picture, 5-star and 1-star alike.">
+<meta name="twitter:description" content="We read real Hawaii tour reviews — then show you the full picture, 5-star and 1-star alike.">
 ${headBoilerplate()}
 </head>
 <body>
@@ -54,7 +74,7 @@ ${siteHeader()}
     <div class="container hero-content">
       <p class="hero-eyebrow">Honest Hawaii Tour Reviews</p>
       <h1 class="hero-headline">Hawaii tours, reviewed honestly — 5-star and 1-star alike.</h1>
-      <p class="hero-subhead">We aggregate real reviews from TripAdvisor, GetYourGuide and verified bookings — then show you the full picture, not just the highlights.</p>
+      <p class="hero-subhead">We read real reviews on Google, TripAdvisor, Viator and more — then show you the full picture, not just the highlights.</p>
 
       <form class="search-bar" data-strip-empty role="search" aria-label="Search tours" action="/tours" method="get">
         <label class="search-field">
@@ -90,9 +110,9 @@ ${siteHeader()}
         <div class="proof-caption">Oahu, Maui, Kauai &amp; Big Island · list updated continuously</div>
       </div>
       <div class="proof-item">
-        <div class="proof-number tabular">4</div>
-        <div class="proof-desc">platforms cross-checked per tour</div>
-        <div class="proof-caption">TripAdvisor, GetYourGuide, FareHarbor &amp; Google Maps</div>
+        <div class="proof-number tabular">${platforms.length}</div>
+        <div class="proof-desc">review platforms checked</div>
+        <div class="proof-caption">${esc(platformList)}${rated < tours.length ? ` · ratings found for ${rated} of ${tours.length} tours` : ""}</div>
       </div>
       <div class="proof-item">
         <div class="proof-desc" style="font-size:var(--text-body-lg);font-weight:600;margin-bottom:0;">We publish every rating we collect — 1★ through 5★, no exceptions.</div>
@@ -106,7 +126,7 @@ ${siteHeader()}
       <div class="section-header-row">
         <div>
           <h2 class="section-title">Editor's Picks</h2>
-          <p class="section-subtext">Ranked by aggregated rating across all platforms we track.</p>
+          <p class="section-subtext">Editor's picks first, then the best-rated tours, weighted by how many reviews back each score.</p>
         </div>
       </div>
       <div class="tab-row">
@@ -124,18 +144,18 @@ ${siteHeader()}
       <div class="how-grid centered">
         <div>
           <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div>
-          <h3 class="how-item-title">We aggregate ratings from every major platform</h3>
-          <p class="how-item-desc">We pull scores from TripAdvisor, GetYourGuide and FareHarbor into one honest number — so you're not stuck checking three tabs.</p>
+          <h3 class="how-item-title">We check every platform we can find</h3>
+          <p class="how-item-desc">${esc(platformList || "Google, TripAdvisor, Viator")} — each score is shown on its own, with its review count and the month we checked it, so you're not stuck opening five tabs.</p>
         </div>
         <div>
           <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4Z"></path></svg></div>
-          <h3 class="how-item-title">We collect verified, booking-confirmed reviews</h3>
-          <p class="how-item-desc">Reviews tagged "Verified Booking" come from travelers we've confirmed actually took the tour — not just anyone who visited the page.</p>
+          <h3 class="how-item-title">We read the reviews, not just the stars</h3>
+          <p class="how-item-desc">We count how often each praise and complaint comes up — "5 of 59 reviews mention choppy water" — instead of a vague summary.</p>
         </div>
         <div>
           <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
-          <h3 class="how-item-title">We don't delete bad reviews — only rule-breaking content</h3>
-          <p class="how-item-desc">1-star reviews stay up next to 5-star ones. We only remove reviews that violate our content policy — never ones we simply disagree with.</p>
+          <h3 class="how-item-title">1-star complaints stay next to 5-star praise</h3>
+          <p class="how-item-desc">Every tour page lists the most common complaints alongside the praise, and says when a problem was outside the operator's control.</p>
         </div>
       </div>
     </div>

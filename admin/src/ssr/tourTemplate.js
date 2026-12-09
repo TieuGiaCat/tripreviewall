@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { starsRowHtml, tourCardHtml, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
+const { starsRowHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
 
 const HERO_SIZES = "(min-width: 1280px) 1200px, 100vw";
 const HERO_WIDTHS = [400, 800, 1200, 1600];
@@ -9,35 +9,14 @@ const { SITE_URL } = require("../siteConfig");
 const { checkLink } = require("../lib/affiliateLinks");
 const { currentSiteInfo } = require("../lib/siteInfo");
 const tc = require("./tourContent");
+const { ratingSources } = require("../lib/tourRating");
 
 /**
- * Platform cards for the "Review" tab — only the platforms ticked in admin
- * (Edit Tour → Ratings by Platform). Older tours without "show" flags keep
- * their previous behavior: any platform with a rating is shown (Google off).
- * No invented numbers: if nothing is entered, the tab says so instead.
+ * Platform cards for the "Review" tab — Admin tab 2 platforms if any were
+ * entered, else the researched public scores (see lib/tourRating.js).
+ * No invented numbers: if nothing is collected, the tab says so instead.
  */
-const RATING_PLATFORMS = [
-  { key: "google", name: "Google Maps" },
-  { key: "tripadvisor", name: "TripAdvisor" },
-  { key: "getyourguide", name: "GetYourGuide" },
-  { key: "viator", name: "Viator" },
-];
-function ratingsBySourceForDisplay(tour) {
-  const rbs = tour.ratingsBySource || {};
-  const fromAdmin = RATING_PLATFORMS
-    .filter((p) => {
-      const r = rbs[p.key];
-      if (!r || r.avg == null) return false;
-      return typeof r.show === "boolean" ? r.show : p.key !== "google";
-    })
-    .map((p) => ({ name: p.name, avg: Number(rbs[p.key].avg), count: Number(rbs[p.key].count) || 0 }));
-  if (fromAdmin.length) return fromAdmin;
-  // Nothing entered in Admin tab 2 → fall back to the researched public scores
-  // in tour.content.review.ratings (imported content / Admin tab 4).
-  const c = tour.content && tour.content.review && Array.isArray(tour.content.review.ratings) ? tour.content.review.ratings : [];
-  return c.filter((r) => r && r.platform && r.rating != null && !isNaN(Number(r.rating)))
-    .map((r) => ({ name: r.platform, avg: Number(r.rating), count: Number(r.count) || 0, asOf: r.asOf || "" }));
-}
+function ratingsBySourceForDisplay(tour) { return ratingSources(tour); }
 
 function quickFactsHtml(tour) {
   const items = [
@@ -106,6 +85,13 @@ function packagesHtml(pk, tourSlug) {
           </div>`;
 }
 
+/** True once the October researched content was imported for this tour. */
+function hasResearchedContent(tour) {
+  const c = tour.content;
+  return !!(c && (tc.has(c.verdict && c.verdict.intro) || tc.reviewHtml(c, { skipRatings: true }) || tc.overviewHtml(c, tour)));
+}
+
+/** The September verdict (data.verdict): only for tours without researched content. */
 function verdictHtml(v) {
   v = v || {};
   return `
@@ -131,7 +117,10 @@ function verdictHtml(v) {
 
 function ratingsSectionHtml(tour) {
   const sources = ratingsBySourceForDisplay(tour);
-  const gs = tour.googleSnapshot || {};
+  // The September "Google Maps — summarized" note predates the researched
+  // review content and sometimes contradicts it; once a tour has that
+  // content (data.content.review) only the newer text is shown.
+  const gs = tc.reviewHtml(tour.content, { skipRatings: true }) ? {} : (tour.googleSnapshot || {});
   return `
     <section class="detail-section" id="ratings">
       <h2 class="detail-section-title">Ratings from every source we could find</h2>
@@ -141,7 +130,7 @@ function ratingsSectionHtml(tour) {
             <div class="source-card-name">${esc(s.name)}</div>
             ${starsRowHtml(s.avg)}
             <div class="source-card-score tabular">${s.avg.toFixed(1)}</div>
-            <div class="source-card-count tabular">${s.count ? `${s.count.toLocaleString()} reviews` : "review count not shown"}</div>
+            <div class="source-card-count tabular">${s.count ? `${s.count.toLocaleString()} reviews` : "review count not shown"}${s.outOf10 ? ` · ${s.outOf10}/10 on the site` : ""}${s.asOf ? ` · checked ${esc(s.asOf)}` : ""}</div>
           </div>`).join("")}
       </div>` : `<p class="detail-body-text">We haven't collected platform ratings for this tour yet.</p>`}
       ${gs.summaryText ? `
@@ -204,7 +193,7 @@ function contactPanelHtml(tour) {
               <ul class="highlight-list contact-list" data-contact-list></ul>
               <ul class="contact-extra" data-contact-extra hidden></ul>
               ${note}
-              <p class="contact-note">TripReviewAll is an independent review site and does not operate this tour. For changes to an existing booking, contact ${esc(tour.company || "the operator")} directly.</p>
+              <p class="contact-note">Tripreviewall is an independent review site and does not operate this tour. For changes to an existing booking, contact ${esc(tour.company || "the operator")} directly.</p>
             </div>
           </div>`;
   }
@@ -406,16 +395,15 @@ ${siteHeader()}
       <h1 class="detail-h1">${esc(tour.title)}</h1>
       <div class="detail-rating-row">
         <a href="#tab-review" class="detail-rating-link" data-tab-link="tab-review">
-          ${starsRowHtml(tour.aggregatedRating)}
-          <span class="score tabular">${(tour.aggregatedRating || 0).toFixed(1)}</span>
-          <span class="count">(${(tour.reviewCountTotal || 0).toLocaleString()} reviews${ratingsBySourceForDisplay(tour).length > 1 ? ` across ${ratingsBySourceForDisplay(tour).length} sources` : ""})</span>
+          ${tourRatingInnerHtml(tour)}${ratingsBySourceForDisplay(tour).length > 1 ? `
+          <span class="count">· see all ${ratingsBySourceForDisplay(tour).length} sources</span>` : ""}
         </a>
       </div>
     </div>
 
     <div class="gallery">
       <div class="gallery-main tour-photo" id="gallery-main"${heroImg ? "" : ` style="background:linear-gradient(135deg,#0B3B4F,#5C8A72);"`}>
-        ${heroImg ? `<img id="gallery-main-img" src="${esc(imgUrl(heroImg, 800))}"${imgSrcset(heroImg, HERO_WIDTHS) ? ` srcset="${esc(imgSrcset(heroImg, HERO_WIDTHS))}" sizes="${HERO_SIZES}"` : ""} width="1600" height="900" fetchpriority="high" decoding="async" alt="${esc(tour.title)} — ${esc(tour.company)}">` : ""}
+        ${heroImg ? `<img id="gallery-main-img" src="${esc(imgUrl(heroImg, 800))}"${imgSrcset(heroImg, HERO_WIDTHS) ? ` srcset="${esc(imgSrcset(heroImg, HERO_WIDTHS))}" sizes="${HERO_SIZES}"` : ""} width="1600" height="900" fetchpriority="high" decoding="async" alt="${esc(tourImgAlt(tour))}">` : ""}
       </div>
     </div>
     ${(tour.gallery || []).length > 1 ? `
@@ -462,7 +450,7 @@ ${siteHeader()}
         </div>
 
         <div class="content-tab-panel" id="tab-verdict" role="tabpanel" aria-labelledby="tabbtn-verdict" tabindex="0" style="display:none;">
-          ${tc.verdictHtml(tour.content, verdictCtaHref(tour)) ? `<section class="detail-section"><h2 class="visually-hidden">Our Verdict</h2>${tc.verdictHtml(tour.content, verdictCtaHref(tour))}</section>` : verdictHtml(tour.verdict)}
+          ${tc.verdictHtml(tour.content, verdictCtaHref(tour)) ? `<section class="detail-section"><h2 class="visually-hidden">Our Verdict</h2>${tc.verdictHtml(tour.content, verdictCtaHref(tour))}</section>` : (hasResearchedContent(tour) ? "" : verdictHtml(tour.verdict))}
         </div>
 
         ${tc.faqHtml(tour.content) ? `<section class="detail-section content-tab-panel" id="tab-faq" role="tabpanel" aria-labelledby="tabbtn-faq" tabindex="0" style="display:none;">

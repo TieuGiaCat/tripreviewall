@@ -5,7 +5,7 @@
  */
 const { esc } = require("../utils");
 const { assetV } = require("./assetVersion");
-const { currentSiteInfo, telHref } = require("../lib/siteInfo");
+const { currentSiteInfo, telHref, usHours } = require("../lib/siteInfo");
 const { BRAND } = require("../siteConfig");
 
 const FONTS_URL = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
@@ -82,7 +82,7 @@ function siteHeader() {
     <a href="/tours" class="btn btn-secondary btn-full" style="margin-top:16px;">Browse Tours</a>
     <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--color-border);font-size:14px;color:var(--color-text-muted);">
       <div><a href="tel:${esc(telHref(info.phone))}" style="color:inherit;">${esc(info.phone)}</a></div>
-      ${info.hours ? `<div style="margin-top:4px;">${esc(info.hours)}</div>` : ""}
+      ${info.hours ? `<div style="margin-top:4px;">${esc(usHours(info.hours))}</div>` : ""}
     </div>
   </div>
 </div>`;

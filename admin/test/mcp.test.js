@@ -59,7 +59,7 @@ test("list_tours maps rows and uses parameters, never string-built input", async
   db.query = async (sql, params) => {
     seen.push({ sql, params });
     if (/COUNT/.test(sql)) return { rows: [{ n: "1" }] };
-    return { rows: [{ slug: "mauka-warriors-luau", status: "published", island: "Oahu", price_from: "147.34", updated_at: new Date("2026-11-27"), published_at: null, name: "Mauka Warriors Luau", company: "Mauka", tour_type: "Luau", rating: "4.8", review_count: "900" }] };
+    return { rows: [{ slug: "mauka-warriors-luau", status: "published", island: "Oahu", price_from: "147.34", updated_at: new Date("2026-11-27"), published_at: null, name: "Mauka Warriors Luau", company: "Mauka", tour_type: "Luau", agg: 4.8, cnt: 900 }] };
   };
   try {
     const r = await mcp.handleMessage(rpc("tools/call", { name: "list_tours", arguments: { island: "Oahu'; DROP TABLE tours;--", status: "published" } }));
@@ -67,6 +67,8 @@ test("list_tours maps rows and uses parameters, never string-built input", async
     const out = r.result.structuredContent;
     assert.strictEqual(out.total, 1);
     assert.strictEqual(out.tours[0].priceFrom, 147.34);
+    assert.strictEqual(out.tours[0].rating, 4.8);
+    assert.strictEqual(out.tours[0].reviewCount, 900);
     assert.strictEqual(out.tours[0].url, "https://tripreviewall.com/tours/mauka-warriors-luau");
     assert.ok(!seen[0].sql.includes("DROP"));
     assert.ok(seen[0].params.includes("Oahu'; DROP TABLE tours;--"));

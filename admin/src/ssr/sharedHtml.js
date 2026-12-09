@@ -1,4 +1,5 @@
 const { esc } = require("../utils");
+const { ratingCountLabel } = require("../lib/tourRating");
 
 /** JSON for <script type="application/ld+json">: "<" escaped so a title containing "</script>" can't break out. */
 function jsonLdScript(obj) {
@@ -102,6 +103,23 @@ function histogramHtml(d, heightPx) {
   </div>`;
 }
 
+/**
+ * Stars + score + "(1,234 on TripAdvisor)" for a public-shape tour, or a quiet
+ * "not rated yet" line when no platform rating was collected (no fake stars).
+ */
+function tourRatingInnerHtml(tour) {
+  if (!(tour.aggregatedRating > 0)) return `<span class="count">No platform ratings collected yet</span>`;
+  const label = ratingCountLabel({ rating: tour.aggregatedRating, count: tour.reviewCountTotal, source: tour.ratingSource });
+  return `${starsRowHtml(tour.aggregatedRating)}
+          <span class="score tabular">${Number(tour.aggregatedRating).toFixed(1)}</span>${label ? `
+          <span class="count tabular">(${esc(label)})</span>` : ""}`;
+}
+
+/** Image alt for a tour photo: "Title — Company", or just the title. */
+function tourImgAlt(tour) {
+  return tour.company ? `${tour.title} — ${tour.company}` : tour.title || "";
+}
+
 /** Shared Tour Card markup for use inside other generated pages (Similar Tours, inline embeds). */
 function tourCardHtml(tour, linkPrefix, imgPrefix) {
   linkPrefix = linkPrefix === undefined ? "" : linkPrefix;
@@ -114,15 +132,13 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
     <article class="tour-card">
       <a class="tour-card-image-wrap" href="/tours/${esc(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "linear-gradient(135deg,#0B3B4F,#5C8A72)"};">
         ${tour.editorsPick ? `<span class="tour-card-badge">Editor's Pick</span>` : ""}
-        ${img ? `<img class="tour-photo" src="${esc(imgUrl(img, 400))}"${imgSrcset(img, [400, 800]) ? ` srcset="${esc(imgSrcset(img, [400, 800]))}" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${esc(tour.title)} — ${esc(tour.company)}">` : ""}
+        ${img ? `<img class="tour-photo" src="${esc(imgUrl(img, 400))}"${imgSrcset(img, [400, 800]) ? ` srcset="${esc(imgSrcset(img, [400, 800]))}" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${esc(tourImgAlt(tour))}">` : ""}
       </a>
       <div class="tour-card-body">
         <div class="tour-card-eyebrow">${esc((tour.island || "").toUpperCase())} · ${esc((tour.tourType || "").toUpperCase())}</div>
         <h3 class="tour-card-title"><a href="/tours/${esc(tour.slug)}">${esc(tour.title)}</a></h3>
         <div class="tour-card-rating">
-          ${starsRowHtml(tour.aggregatedRating)}
-          <span class="score tabular">${(tour.aggregatedRating || 0).toFixed(1)}</span>
-          <span class="count tabular">(${(tour.reviewCountTotal || 0).toLocaleString()} reviews)</span>
+          ${tourRatingInnerHtml(tour)}
         </div>
         <div class="tour-card-divider"></div>
         <div class="tour-card-footer">
@@ -133,4 +149,4 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
     </article>`;
 }
 
-module.exports = { starsRowHtml, histogramHtml, tourCardHtml, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
+module.exports = { starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };

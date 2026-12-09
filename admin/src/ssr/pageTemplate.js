@@ -26,7 +26,7 @@
  */
 const { esc } = require("../utils");
 const { SITE_URL, BRAND } = require("../siteConfig");
-const { currentSiteInfo, telHref } = require("../lib/siteInfo");
+const { currentSiteInfo, telHref, usHours } = require("../lib/siteInfo");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
 const { ISLANDS } = require("./islands");
 const { inlineTourCardHtml, sidebarTourCardInner, relatedArticlesHtml } = require("./postTemplate");
@@ -75,7 +75,7 @@ function applyTokens(html, ctx) {
     phone: esc(info.phone),
     phoneHref: esc(telHref(info.phone)),
     email: esc(info.email),
-    hours: esc(info.hours || ""),
+    hours: esc(usHours(info.hours || "")),
     address: esc(info.address || ""),
     operatorName: esc(info.operatorName),
     year: String(new Date().getFullYear()),
