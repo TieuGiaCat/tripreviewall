@@ -133,6 +133,18 @@ function renderStars(rating) {
   return html + "</span>";
 }
 
+/* ---- Rating line: mirrors tourRatingInnerHtml() / ratingCountLabel() on the server ---- */
+function tourRatingInner(tour) {
+  if (!(tour.aggregatedRating > 0)) return `<span class="count">No platform ratings collected yet</span>`;
+  const n = tour.reviewCountTotal ? Number(tour.reviewCountTotal).toLocaleString("en-US") : "";
+  const where = tour.ratingSource === "Operator's website" ? "the operator's website" : tour.ratingSource;
+  const label = where ? (n ? `${n} on ${where}` : `on ${where}`) : (n ? `${n} reviews` : "");
+  return `${renderStars(tour.aggregatedRating)}
+          <span class="score tabular">${Number(tour.aggregatedRating).toFixed(1)}</span>${label ? `
+          <span class="count tabular">(${escHtml(label)})</span>` : ""}`;
+}
+function byRatingScore(a, b) { return (b.ratingScore || -1) - (a.ratingScore || -1); }
+
 /* ---- Shared Tour Card template ----
    MUST stay identical to tourCardHtml() in admin/src/ssr/sharedHtml.js —
    it's used when a list is re-sorted/filtered in the browser, and the cards
@@ -147,15 +159,13 @@ function tourCardTemplate(tour) {
     <article class="tour-card">
       <a class="tour-card-image-wrap" href="/tours/${encodeURIComponent(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "linear-gradient(135deg,#0B3B4F,#5C8A72)"};">
         ${tour.editorsPick ? `<span class="tour-card-badge">Editor's Pick</span>` : ""}
-        ${img ? `<img class="tour-photo" src="${escHtml(resized)}"${resized !== img ? ` srcset="${escHtml(resizedImg(img, 400))} 400w, ${escHtml(resizedImg(img, 800))} 800w" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${escHtml(tour.title)} — ${escHtml(tour.company)}">` : ""}
+        ${img ? `<img class="tour-photo" src="${escHtml(resized)}"${resized !== img ? ` srcset="${escHtml(resizedImg(img, 400))} 400w, ${escHtml(resizedImg(img, 800))} 800w" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${escHtml(tour.company ? tour.title + " — " + tour.company : tour.title)}">` : ""}
       </a>
       <div class="tour-card-body">
         <div class="tour-card-eyebrow">${escHtml((tour.island || "").toUpperCase())} · ${escHtml((tour.tourType || "").toUpperCase())}</div>
         <h3 class="tour-card-title"><a href="/tours/${encodeURIComponent(tour.slug)}">${escHtml(tour.title)}</a></h3>
         <div class="tour-card-rating">
-          ${renderStars(tour.aggregatedRating || 0)}
-          <span class="score tabular">${(tour.aggregatedRating || 0).toFixed(1)}</span>
-          <span class="count tabular">(${(tour.reviewCountTotal || 0).toLocaleString()} reviews)</span>
+          ${tourRatingInner(tour)}
         </div>
         <div class="tour-card-divider"></div>
         <div class="tour-card-footer">
@@ -170,7 +180,10 @@ function renderFeaturedTours(mode) {
   const grid = document.getElementById("tour-grid");
   if (!grid || typeof ALL_TOURS === "undefined") return;
   const list = ALL_TOURS.slice();
-  if (mode === "most-reviewed") list.sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0));
-  else list.sort((a, b) => (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || (b.aggregatedRating || 0) - (a.aggregatedRating || 0));
-  grid.innerHTML = list.slice(0, 8).map((t) => tourCardTemplate(t)).join("");
+  if (mode === "most-reviewed") list.sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || byRatingScore(a, b));
+  else list.sort((a, b) => (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || byRatingScore(a, b) || a.title.localeCompare(b.title));
+  // One tour per operator (same rule as the server-rendered home page).
+  const seen = new Set();
+  const top = list.filter((t) => { const k = (t.company || t.slug).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  grid.innerHTML = top.slice(0, 8).map((t) => tourCardTemplate(t)).join("");
 }

@@ -30,7 +30,7 @@ function toursPaginationHtml(page, totalPages) {
 }
 
 function renderToursIndexHtml(tours, page = 1) {
-  const sorted = [...tours].sort((a, b) => b.reviewCountTotal - a.reviewCountTotal || a.title.localeCompare(b.title));
+  const sorted = [...tours].sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || (b.ratingScore || 0) - (a.ratingScore || 0) || a.title.localeCompare(b.title));
   const totalPages = Math.max(1, Math.ceil(sorted.length / TOURS_PER_PAGE));
   page = Math.min(Math.max(1, page), totalPages);
   const start = (page - 1) * TOURS_PER_PAGE;

@@ -52,6 +52,14 @@ function sendJson(res, status, obj, extra = {}) {
 const clampInt = (v, def, min, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 const str = (v) => (v == null ? "" : String(v)).trim();
 const iso = (d) => (d ? new Date(d).toISOString() : null);
+const { ratingSummary } = require("../lib/tourRating");
+
+/** list_tours rating: the same real rating the site shows (no 4.5/250 stand-in). */
+function listRating(r) {
+  const s = ratingSummary({ aggregatedRating: r.agg, reviewCountTotal: r.cnt, ratingsBySource: r.rbs || {},
+    content: { review: { ratings: r.researched || [] }, contact: r.contact || {} } });
+  return { rating: s.rating, reviewCount: s.count, ratingSource: s.source || null };
+}
 
 /** A tool failure the model should see (isError result, not a protocol error). */
 class ToolError extends Error {}
@@ -82,7 +90,8 @@ const TOOLS = [
       const limit = clampInt(a.limit, 50, 1, 200), offset = clampInt(a.offset, 0, 0, 1e6);
       const [rows, count] = await Promise.all([
         db.query(`SELECT slug, status, island, price_from, updated_at, published_at, data->>'name' AS name, data->>'company' AS company,
-                         data->>'tourType' AS tour_type, data->>'aggregatedRating' AS rating, data->>'reviewCountTotal' AS review_count
+                         data->>'tourType' AS tour_type, data->'aggregatedRating' AS agg, data->'reviewCountTotal' AS cnt,
+                         data->'ratingsBySource' AS rbs, data->'content'->'review'->'ratings' AS researched, data->'content'->'contact' AS contact
                   FROM tours ${w} ORDER BY updated_at DESC LIMIT ${limit} OFFSET ${offset}`, params),
         db.query(`SELECT COUNT(*) AS n FROM tours ${w}`, params),
       ]);
@@ -91,7 +100,7 @@ const TOOLS = [
         tours: rows.rows.map((r) => ({
           slug: r.slug, name: r.name || r.slug, company: r.company || "", status: r.status, island: r.island || "",
           tourType: r.tour_type || "", priceFrom: r.price_from != null ? Number(r.price_from) : null,
-          rating: r.rating != null ? Number(r.rating) : null, reviewCount: r.review_count != null ? Number(r.review_count) : null,
+          ...listRating(r),
           url: r.status === "published" ? `${siteUrl()}/tours/${r.slug}` : null,
           updatedAt: iso(r.updated_at), publishedAt: iso(r.published_at),
         })),
