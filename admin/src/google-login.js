@@ -43,7 +43,7 @@ async function main() {
 
   const url = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
     client_id: client.client_id, redirect_uri: REDIRECT, response_type: "code",
-    scope: `${SCOPES.gsc} ${SCOPES.ga4}`, access_type: "offline", prompt: "consent",
+    scope: `${SCOPES.gsc} ${SCOPES.ga4} ${SCOPES.ads}`, access_type: "offline", prompt: "consent",
   });
   console.log("\n1) Open this link in your browser and sign in with the Google account that owns Search Console:\n");
   console.log(url);

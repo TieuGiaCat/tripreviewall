@@ -138,3 +138,44 @@ test("google-login accepts the pasted localhost address or a bare code", () => {
   fs.writeFileSync(cf, JSON.stringify({ installed: { client_id: "a", client_secret: "b" } }));
   assert.deepStrictEqual(readClient(cf), { client_id: "a", client_secret: "b" });
 });
+
+test("google_ads_list_accounts and google_ads_performance", async () => {
+  setEnv();
+  await withFetch((url, init) => {
+    if (tokenOk(url)) return tokenOk(url);
+    if (url.endsWith("customers:listAccessibleCustomers")) return [200, { resourceNames: ["customers/1234567890"] }];
+    const q = JSON.parse(init.body).query;
+    if (/FROM customer$/.test(q)) return [200, { results: [{ customer: { id: "1234567890", descriptiveName: "Mauka", currencyCode: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED" } }] }];
+    return [200, { results: [{ campaign: { id: "9", name: "Luau Search", status: "ENABLED", advertisingChannelType: "SEARCH" },
+      metrics: { impressions: "1000", clicks: "50", costMicros: "25000000", conversions: 2, conversionsValue: 300 } }] }];
+  }, async (calls) => {
+    const l = await mcp.handleMessage(rpc("google_ads_list_accounts", {}));
+    assert.strictEqual(l.result.isError, false, l.result.content[0].text);
+    assert.deepStrictEqual(l.result.structuredContent.accounts[0], { customerId: "1234567890", name: "Mauka", currency: "USD", timeZone: "Pacific/Honolulu", manager: false, status: "ENABLED" });
+    assert.ok(calls.find((c) => c.url.includes("oauth2")).init.body.toString().length > 0);
+    const p = await mcp.handleMessage(rpc("google_ads_performance", { customer_id: "123-456-7890", start_date: "2026-11-01", end_date: "2026-11-30", campaign_name_contains: "Lu'au_%", login_customer_id: "111-222-3333" }));
+    assert.strictEqual(p.result.isError, false, p.result.content[0].text);
+    assert.deepStrictEqual(p.result.structuredContent.rows[0], { campaignId: "9", campaign: "Luau Search", status: "ENABLED", channel: "SEARCH", impressions: 1000, clicks: 50, cost: 25, ctrPercent: 5, avgCpc: 0.5, conversions: 2, conversionValue: 300, costPerConversion: 12.5 });
+    const last = calls[calls.length - 1];
+    assert.strictEqual(last.url, "https://googleads.googleapis.com/v26/customers/1234567890/googleAds:search");
+    assert.strictEqual(last.init.headers["login-customer-id"], "1112223333");
+    const q = JSON.parse(last.init.body).query;
+    assert.match(q, /segments\.date BETWEEN '2026-11-01' AND '2026-11-30'/);
+    assert.match(q, /campaign\.name LIKE '%Luau\[_\]\[%\]%'/);
+    const bad = await mcp.handleMessage(rpc("google_ads_query", { customer_id: "1234567890", query: "DELETE everything" }));
+    assert.strictEqual(bad.result.isError, true);
+  });
+});
+
+test("Google Ads errors explain project access and account users", async () => {
+  setEnv();
+  await withFetch((url) => tokenOk(url) || [403, { error: { message: "denied", details: [{ errors: [{ errorCode: { authorizationError: "CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION" } }] }] } }], async () => {
+    const r = await mcp.handleMessage(rpc("google_ads_list_accounts", {}));
+    assert.match(r.result.content[0].text, /Explorer or Basic access/);
+  });
+  await withFetch((url) => tokenOk(url) || [403, { error: { message: "denied", details: [{ errors: [{ errorCode: { authenticationError: "NOT_ADS_USER" } }] }] } }], async () => {
+    const r = await mcp.handleMessage(rpc("google_ads_performance", { customer_id: "1234567890" }));
+    assert.match(r.result.content[0].text, /Access and security/);
+    assert.match(r.result.content[0].text, /NOT_ADS_USER/);
+  });
+});

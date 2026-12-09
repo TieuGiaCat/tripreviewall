@@ -1,5 +1,5 @@
 /**
- * Read-only Search Console + GA4 tools for the MCP endpoint (see mcpRoute.js).
+ * Read-only Search Console + GA4 + Google Ads tools for the MCP endpoint (see mcpRoute.js).
  * Until GOOGLE_SA_KEY_FILE / GA4_PROPERTY_ID are set they answer with what is missing.
  */
 const google = require("../lib/googleApis");
@@ -183,7 +183,162 @@ module.exports = function googleTools(ToolError) {
         return { property: prop, rowCount: out.rowCount || 0, rows: ga4Rows(out) };
       }),
     },
+    {
+      name: "google_ads_list_accounts",
+      title: "Google Ads accounts",
+      description: "List the Google Ads accounts the server can read (id, name, currency, time zone, manager or not). Use the id as customer_id in the other google_ads_* tools.",
+      annotations: { readOnlyHint: true, openWorldHint: true },
+      inputSchema: { type: "object", properties: {} },
+      run: wrap(async () => {
+        const out = await google.googleApi("ads", `${adsBase()}/customers:listAccessibleCustomers`, { headers: adsHeaders() });
+        const ids = (out.resourceNames || []).map((r) => r.split("/")[1]);
+        const accounts = await Promise.all(ids.map(async (id) => {
+          try {
+            const r = await adsSearch(id, "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer");
+            const c = (r[0] && r[0].customer) || {};
+            return { customerId: id, name: c.descriptiveName || "", currency: c.currencyCode, timeZone: c.timeZone, manager: !!c.manager, status: c.status };
+          } catch (e) { return { customerId: id, error: e.message.split("\n")[0] }; }
+        }));
+        return { accounts };
+      }),
+    },
+    {
+      name: "google_ads_performance",
+      title: "Google Ads performance",
+      description: "Google Ads results for one account over a date range: impressions, clicks, cost, CTR, average CPC, conversions, conversion value and cost per conversion, by campaign, ad group, keyword, search term, ad or day. Cost is in the account currency. Dates are YYYY-MM-DD or today / yesterday / NdaysAgo.",
+      annotations: { readOnlyHint: true, openWorldHint: true },
+      inputSchema: {
+        type: "object",
+        properties: {
+          customer_id: { type: "string", description: "Account id from google_ads_list_accounts (dashes allowed)." },
+          level: { type: "string", enum: Object.keys(ADS_LEVELS), default: "campaign" },
+          start_date: { type: "string", default: "30daysAgo" },
+          end_date: { type: "string", default: "yesterday" },
+          campaign_name_contains: { type: "string" },
+          only_enabled: { type: "boolean", default: false, description: "Only enabled campaigns (and ad groups/keywords)." },
+          limit: { type: "integer", minimum: 1, maximum: 1000, default: 50 },
+          login_customer_id: { type: "string", description: "Manager (MCC) account id, only when the account is reached through a manager." },
+        },
+        required: ["customer_id"],
+      },
+      run: wrap(async (a) => {
+        const cid = customerId(a.customer_id);
+        const lvl = ADS_LEVELS[a.level] || ADS_LEVELS.campaign;
+        const startDate = toDate(a.start_date, "30daysAgo"), endDate = toDate(a.end_date, "yesterday");
+        if (!startDate || !endDate) throw new ToolError("Dates must be YYYY-MM-DD, today, yesterday or NdaysAgo.");
+        const where = [`segments.date BETWEEN '${startDate}' AND '${endDate}'`];
+        if (str(a.campaign_name_contains)) where.push(`campaign.name LIKE '%${gaqlLike(a.campaign_name_contains)}%'`);
+        if (a.only_enabled) where.push(...lvl.enabled);
+        const metrics = ["metrics.impressions", "metrics.clicks", "metrics.cost_micros", "metrics.conversions", "metrics.conversions_value"];
+        const q = `SELECT ${[...lvl.fields, ...metrics].join(", ")} FROM ${lvl.from} WHERE ${where.join(" AND ")} ORDER BY ${lvl.order || "metrics.cost_micros DESC"} LIMIT ${clampInt(a.limit, 50, 1, 1000)}`;
+        const rows = (await adsSearch(cid, q, a.login_customer_id)).map((r) => {
+          const row = {};
+          for (const [label, get] of Object.entries(lvl.labels)) row[label] = get(r);
+          const m = r.metrics || {};
+          const impressions = Number(m.impressions || 0), clicks = Number(m.clicks || 0), cost = Number(m.costMicros || 0) / 1e6, conv = Number(m.conversions || 0);
+          return {
+            ...row, impressions, clicks, cost: round(cost, 2), ctrPercent: impressions ? round((clicks / impressions) * 100, 2) : 0,
+            avgCpc: clicks ? round(cost / clicks, 2) : null, conversions: round(conv, 2), conversionValue: round(Number(m.conversionsValue || 0), 2),
+            costPerConversion: conv ? round(cost / conv, 2) : null,
+          };
+        });
+        const totals = rows.reduce((t, r) => ({ impressions: t.impressions + r.impressions, clicks: t.clicks + r.clicks, cost: round(t.cost + r.cost, 2), conversions: round(t.conversions + r.conversions, 2) }), { impressions: 0, clicks: 0, cost: 0, conversions: 0 });
+        return { customerId: cid, level: a.level || "campaign", startDate, endDate, rowCount: rows.length, totalsOfReturnedRows: totals, rows };
+      }),
+    },
+    {
+      name: "google_ads_query",
+      title: "Google Ads query (GAQL)",
+      description: "Run any read-only Google Ads Query Language SELECT on one account, for data google_ads_performance does not cover (e.g. ad copy, assets, budgets, bidding strategy, geo or device segments). Money fields are in micros (divide by 1,000,000). Always add a LIMIT.",
+      annotations: { readOnlyHint: true, openWorldHint: true },
+      inputSchema: {
+        type: "object",
+        properties: {
+          customer_id: { type: "string" },
+          query: { type: "string", description: "e.g. SELECT campaign.name, campaign_budget.amount_micros FROM campaign LIMIT 50" },
+          login_customer_id: { type: "string" },
+        },
+        required: ["customer_id", "query"],
+      },
+      run: wrap(async (a) => {
+        const q = str(a.query);
+        if (!/^select\s/i.test(q)) throw new ToolError("Only SELECT queries are allowed.");
+        const rows = await adsSearch(customerId(a.customer_id), /\blimit\s+\d+\s*$/i.test(q) ? q : `${q} LIMIT 200`, a.login_customer_id);
+        return { rowCount: rows.length, rows };
+      }),
+    },
   ];
+};
+
+/* ---------- Google Ads helpers ---------- */
+const adsBase = () => `https://googleads.googleapis.com/${(process.env.GOOGLE_ADS_API_VERSION || "v26").trim()}`;
+const digits = (v) => str(v).replace(/[^0-9]/g, "");
+function adsHeaders(loginCustomerId) {
+  const h = {};
+  const dev = str(process.env.GOOGLE_ADS_DEVELOPER_TOKEN);
+  if (dev) h["developer-token"] = dev; // optional since Sept 2026
+  const login = digits(loginCustomerId || process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID);
+  if (login) h["login-customer-id"] = login;
+  return h;
+}
+function customerId(v) {
+  const id = digits(v);
+  if (id.length < 6) throw new google.GoogleError("customer_id must be the Google Ads account id (e.g. 123-456-7890). Use google_ads_list_accounts.");
+  return id;
+}
+// GAQL LIKE: drop quotes/backslashes, bracket-escape wildcards ([%] [_] [[])
+const gaqlLike = (v) => str(v).replace(/['"\\]/g, "").replace(/[%_[]/g, (c) => `[${c}]`);
+
+async function adsSearch(cid, query, loginCustomerId) {
+  const rows = []; let pageToken;
+  for (let page = 0; page < 20; page++) {
+    const out = await google.googleApi("ads", `${adsBase()}/customers/${cid}/googleAds:search`, {
+      method: "POST", headers: adsHeaders(loginCustomerId), body: { query, ...(pageToken ? { pageToken } : {}) },
+    });
+    rows.push(...(out.results || []));
+    pageToken = out.nextPageToken;
+    if (!pageToken) break;
+  }
+  return rows;
+}
+
+const ADS_LEVELS = {
+  campaign: {
+    from: "campaign", fields: ["campaign.id", "campaign.name", "campaign.status", "campaign.advertising_channel_type"],
+    enabled: ["campaign.status = 'ENABLED'"],
+    labels: { campaignId: (r) => r.campaign.id, campaign: (r) => r.campaign.name, status: (r) => r.campaign.status, channel: (r) => r.campaign.advertisingChannelType },
+  },
+  ad_group: {
+    from: "ad_group", fields: ["campaign.name", "ad_group.id", "ad_group.name", "ad_group.status"],
+    enabled: ["campaign.status = 'ENABLED'", "ad_group.status = 'ENABLED'"],
+    labels: { campaign: (r) => r.campaign.name, adGroupId: (r) => r.adGroup.id, adGroup: (r) => r.adGroup.name, status: (r) => r.adGroup.status },
+  },
+  keyword: {
+    from: "keyword_view", fields: ["campaign.name", "ad_group.name", "ad_group_criterion.keyword.text", "ad_group_criterion.keyword.match_type", "ad_group_criterion.status", "ad_group_criterion.quality_info.quality_score"],
+    enabled: ["campaign.status = 'ENABLED'", "ad_group.status = 'ENABLED'", "ad_group_criterion.status = 'ENABLED'"],
+    labels: {
+      campaign: (r) => r.campaign.name, adGroup: (r) => r.adGroup.name, keyword: (r) => r.adGroupCriterion.keyword.text,
+      matchType: (r) => r.adGroupCriterion.keyword.matchType, status: (r) => r.adGroupCriterion.status,
+      qualityScore: (r) => (r.adGroupCriterion.qualityInfo ? r.adGroupCriterion.qualityInfo.qualityScore : null),
+    },
+  },
+  search_term: {
+    from: "search_term_view", fields: ["campaign.name", "ad_group.name", "search_term_view.search_term", "search_term_view.status"],
+    enabled: ["campaign.status = 'ENABLED'"],
+    labels: { campaign: (r) => r.campaign.name, adGroup: (r) => r.adGroup.name, searchTerm: (r) => r.searchTermView.searchTerm, status: (r) => r.searchTermView.status },
+  },
+  ad: {
+    from: "ad_group_ad", fields: ["campaign.name", "ad_group.name", "ad_group_ad.ad.id", "ad_group_ad.ad.type", "ad_group_ad.status", "ad_group_ad.ad.final_urls"],
+    enabled: ["campaign.status = 'ENABLED'", "ad_group_ad.status = 'ENABLED'"],
+    labels: {
+      campaign: (r) => r.campaign.name, adGroup: (r) => r.adGroup.name, adId: (r) => r.adGroupAd.ad.id, type: (r) => r.adGroupAd.ad.type,
+      status: (r) => r.adGroupAd.status, finalUrls: (r) => r.adGroupAd.ad.finalUrls || [],
+    },
+  },
+  day: {
+    from: "customer", fields: ["segments.date"], enabled: [], order: "segments.date DESC",
+    labels: { date: (r) => r.segments.date },
+  },
 };
 
 function ga4Rows(out) {
@@ -198,3 +353,4 @@ function ga4Rows(out) {
 }
 
 module.exports.toDate = toDate;
+module.exports.gaqlLike = gaqlLike;

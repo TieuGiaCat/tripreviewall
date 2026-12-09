@@ -17,6 +17,7 @@ const crypto = require("crypto");
 const SCOPES = {
   gsc: "https://www.googleapis.com/auth/webmasters.readonly",
   ga4: "https://www.googleapis.com/auth/analytics.readonly",
+  ads: "https://www.googleapis.com/auth/adwords",
 };
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
@@ -96,17 +97,18 @@ async function oauthAccessToken() {
   return body.access_token;
 }
 
-/** Call a Google API with the service account. which: "gsc" | "ga4". */
-async function googleApi(which, url, { method = "GET", body } = {}) {
+/** Call a Google API. which: "gsc" | "ga4" | "ads". */
+async function googleApi(which, url, { method = "GET", body, headers = {} } = {}) {
   const token = await accessToken(SCOPES[which]);
   const res = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   const out = await res.json().catch(() => ({}));
   if (res.ok) return out;
   const msg = (out.error && out.error.message) || res.statusText;
+  if (which === "ads") throw new GoogleError(adsErrorText(res.status, out, msg));
   if (res.status === 403 || res.status === 404) {
     const who = oauthFile() ? "the Google account used in npm run google-login" : serviceAccountEmail();
     const where = which === "gsc"
@@ -116,6 +118,16 @@ async function googleApi(which, url, { method = "GET", body } = {}) {
     throw new GoogleError(`Google refused (${res.status}): ${msg}\nCheck that ${who || "the service account"} has access in ${where}, and that the ${api} is enabled in the Google Cloud project.`);
   }
   throw new GoogleError(`Google API error (${res.status}): ${msg}`);
+}
+
+function adsErrorText(status, out, msg) {
+  const details = JSON.stringify((out.error && out.error.details) || []);
+  const codes = [...new Set((details.match(/"([A-Z][A-Z_]{5,})"/g) || []).map((c) => c.replace(/"/g, "")))].filter((c) => !/^(INVALID_ARGUMENT|PERMISSION_DENIED|UNAUTHENTICATED)$/.test(c));
+  const who = oauthFile() ? "the Google account used in npm run google-login" : (serviceAccountEmail() || "the service account");
+  let hint = "";
+  if (/NOT_APPROVED_FOR_PRODUCTION|DEVELOPER_TOKEN_NOT_APPROVED|ACTION_NOT_PERMITTED/.test(details)) hint = "The Google Cloud project only has test access to the Google Ads API. In Google Cloud → APIs & Services → Google Ads API, apply for Explorer or Basic access.";
+  else if (/NOT_ADS_USER|USER_PERMISSION_DENIED|CUSTOMER_NOT_ENABLED/.test(details) || status === 403) hint = `Check that ${who} is added as a user in that Google Ads account (Admin → Access and security), and that the Google Ads API is enabled in the Google Cloud project. For an account reached through a manager (MCC), pass login_customer_id.`;
+  return `Google Ads error (${status}): ${msg}${codes.length ? ` [${codes.join(", ")}]` : ""}${hint ? `\n${hint}` : ""}`;
 }
 
 function gscSite() { return (process.env.GSC_SITE_URL || "sc-domain:tripreviewall.com").trim(); }
