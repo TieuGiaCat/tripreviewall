@@ -186,19 +186,35 @@ module.exports = function googleTools(ToolError) {
     {
       name: "google_ads_list_accounts",
       title: "Google Ads accounts",
-      description: "List the Google Ads accounts the server can read (id, name, currency, time zone, manager or not). Use the id as customer_id in the other google_ads_* tools.",
+      description: "List the Google Ads accounts the server can read (id, name, currency, time zone, manager or not), including the client accounts under each manager (MCC). Pass customerId as customer_id and loginCustomerId as login_customer_id in the other google_ads_* tools.",
       annotations: { readOnlyHint: true, openWorldHint: true },
       inputSchema: { type: "object", properties: {} },
       run: wrap(async () => {
         const out = await google.googleApi("ads", `${adsBase()}/customers:listAccessibleCustomers`, { headers: adsHeaders() });
         const ids = (out.resourceNames || []).map((r) => r.split("/")[1]);
-        const accounts = await Promise.all(ids.map(async (id) => {
+        const accounts = [];
+        const seen = new Set();
+        const add = (a) => { if (!seen.has(a.customerId)) { seen.add(a.customerId); accounts.push(a); } };
+        const lists = await Promise.all(ids.map(async (id) => {
+          // Reach each account as itself: a manager account the service account was added to
+          // directly answers 403 unless login-customer-id names it.
           try {
-            const r = await adsSearch(id, "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer");
+            const r = await adsSearch(id, "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer", id);
             const c = (r[0] && r[0].customer) || {};
-            return { customerId: id, name: c.descriptiveName || "", currency: c.currencyCode, timeZone: c.timeZone, manager: !!c.manager, status: c.status };
-          } catch (e) { return { customerId: id, error: e.message.split("\n")[0] }; }
+            const list = [{ customerId: id, loginCustomerId: id, name: c.descriptiveName || "", currency: c.currencyCode, timeZone: c.timeZone, manager: !!c.manager, status: c.status }];
+            if (c.manager) {
+              try {
+                const kids = await adsSearch(id, "SELECT customer_client.id, customer_client.descriptive_name, customer_client.currency_code, customer_client.time_zone, customer_client.manager, customer_client.status, customer_client.level FROM customer_client WHERE customer_client.level > 0", id);
+                for (const k of kids) {
+                  const cc = k.customerClient || {};
+                  list.push({ customerId: String(cc.id), loginCustomerId: id, name: cc.descriptiveName || "", currency: cc.currencyCode, timeZone: cc.timeZone, manager: !!cc.manager, status: cc.status });
+                }
+              } catch (e) { list[0].clientsError = e.message.split("\n")[0]; }
+            }
+            return list;
+          } catch (e) { return [{ customerId: id, error: e.message.split("\n")[0] }]; }
         }));
+        lists.flat().forEach(add);
         return { accounts };
       }),
     },
