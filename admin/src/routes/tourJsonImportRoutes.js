@@ -129,32 +129,14 @@ function send(res, status, user, body) {
   res.end(layout({ title: "Import Tour JSON", activeNav: "tours", user, body }));
 }
 
-/* ---------- handlers ---------- */
-async function showImportJsonForm(req, res, user) { send(res, 200, user, formHtml()); }
-
-async function previewImportJson(req, res, user) {
-  let text;
-  try { text = await readJsonUpload(req); } catch (e) { return send(res, 400, user, formHtml({ errors: [`Could not read the upload: ${e.message}`] })); }
-  let p;
-  try { p = await prepare(text); } catch (e) { return send(res, 500, user, formHtml({ errors: [`Database error: ${e.message}`], text })); }
-  if (p.errors.length) return send(res, 400, user, formHtml({ errors: p.errors, warnings: p.warnings, text }));
-  send(res, 200, user, previewHtml(p, text));
-}
-
-async function applyImportJson(req, res, user) {
-  let body;
-  try { body = await readFormBody(req); } catch (e) { return send(res, 400, user, formHtml({ errors: ["Malformed request."] })); }
-  const text = body.jsonText || "";
-  let p;
-  try { p = await prepare(text); } catch (e) { return send(res, 500, user, formHtml({ errors: [`Database error: ${e.message}`], text })); }
-  if (p.errors.length) return send(res, 400, user, formHtml({ errors: p.errors, warnings: p.warnings, text }));
-
-  // Someone saved the tour between "Check" and "Confirm" → start over instead of overwriting their edit.
-  const nowStamp = p.existing ? new Date(p.existing.updated_at).toISOString() : "";
-  if ((body.expectedUpdatedAt || "") !== nowStamp) {
-    return send(res, 409, user, formHtml({ errors: ["The tour changed (or was created) after you checked the file. Check the file again to see the current differences."], text }));
-  }
-
+/* ---------- write: shared by the admin form and the MCP endpoint ---------- */
+/**
+ * Writes a prepare() result (no errors) as a Draft. Downloads new gallery
+ * images first; if any fails, nothing is written. Throws an Error (with
+ * optional .lines for the form) on failure. Does not write the audit log.
+ * user.userId may be null (MCP).
+ */
+async function writeImport(p, user) {
   // Download new gallery images first; if any fails, nothing is written.
   const sources = { ...((p.existing && p.existing.data && p.existing.data.galleryImportSources) || {}) };
   if (p.toDownload.length) {
@@ -163,7 +145,7 @@ async function applyImportJson(req, res, user) {
     for (const url of p.toDownload) {
       try { sources[url] = await fetchAndConvertToWebp(url, p.next.slug); } catch (e) { failed.push(`${url}: ${e.message}`); }
     }
-    if (failed.length) return send(res, 400, user, formHtml({ errors: ["Some gallery images could not be downloaded — nothing was imported:", ...failed], text }));
+    if (failed.length) { const e = new Error("Some gallery images could not be downloaded — nothing was imported."); e.lines = ["Some gallery images could not be downloaded — nothing was imported:", ...failed]; throw e; }
   }
   const data = p.next.data;
   if (Array.isArray(p.doc.data.gallery)) {
@@ -190,8 +172,41 @@ async function applyImportJson(req, res, user) {
       id = r.rows[0].id;
     }
   } catch (e) {
-    return send(res, 400, user, formHtml({ errors: [e.code === "23505" ? "A tour with this slug was created in the meantime — check the file again." : `Database error: ${e.message}`], text }));
+    throw new Error(e.code === "23505" ? "A tour with this slug was created in the meantime — check the file again." : `Database error: ${e.message}`);
   }
+
+  return { id, data, created: !p.existing };
+}
+
+/* ---------- handlers ---------- */
+async function showImportJsonForm(req, res, user) { send(res, 200, user, formHtml()); }
+
+async function previewImportJson(req, res, user) {
+  let text;
+  try { text = await readJsonUpload(req); } catch (e) { return send(res, 400, user, formHtml({ errors: [`Could not read the upload: ${e.message}`] })); }
+  let p;
+  try { p = await prepare(text); } catch (e) { return send(res, 500, user, formHtml({ errors: [`Database error: ${e.message}`], text })); }
+  if (p.errors.length) return send(res, 400, user, formHtml({ errors: p.errors, warnings: p.warnings, text }));
+  send(res, 200, user, previewHtml(p, text));
+}
+
+async function applyImportJson(req, res, user) {
+  let body;
+  try { body = await readFormBody(req); } catch (e) { return send(res, 400, user, formHtml({ errors: ["Malformed request."] })); }
+  const text = body.jsonText || "";
+  let p;
+  try { p = await prepare(text); } catch (e) { return send(res, 500, user, formHtml({ errors: [`Database error: ${e.message}`], text })); }
+  if (p.errors.length) return send(res, 400, user, formHtml({ errors: p.errors, warnings: p.warnings, text }));
+
+  // Someone saved the tour between "Check" and "Confirm" → start over instead of overwriting their edit.
+  const nowStamp = p.existing ? new Date(p.existing.updated_at).toISOString() : "";
+  if ((body.expectedUpdatedAt || "") !== nowStamp) {
+    return send(res, 409, user, formHtml({ errors: ["The tour changed (or was created) after you checked the file. Check the file again to see the current differences."], text }));
+  }
+
+  let result;
+  try { result = await writeImport(p, user); } catch (e) { return send(res, 400, user, formHtml({ errors: e.lines || [e.message], text })); }
+  const { id, data } = result;
 
   await logAudit(user, p.existing ? "update" : "create", "tour", p.next.slug, `Imported tour "${data.name || p.next.slug}" from JSON (${p.changes.length} field changes, saved as Draft)`);
   send(res, 200, user, `
@@ -201,4 +216,4 @@ async function applyImportJson(req, res, user) {
     <a href="/admin/tours" class="btn btn-secondary">Back to Tours</a>`);
 }
 
-module.exports = { showImportJsonForm, previewImportJson, applyImportJson, prepare, parseJson };
+module.exports = { showImportJsonForm, previewImportJson, applyImportJson, prepare, parseJson, writeImport };

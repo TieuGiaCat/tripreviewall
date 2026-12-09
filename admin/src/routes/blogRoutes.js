@@ -1058,4 +1058,4 @@ async function uploadInlineImage(req, res, user, id) {
   res.end(JSON.stringify({ url: uploadResult.urls[0] }));
 }
 
-module.exports = { listPosts, newPostForm, createPost, editPostForm, updatePost, deletePost, uploadPostImage, uploadInlineImage, importDocx, previewPost };
+module.exports = { listPosts, newPostForm, createPost, editPostForm, updatePost, deletePost, uploadPostImage, uploadInlineImage, importDocx, previewPost, bodyToPostData, withSeoScores, cleanTopic, FORMATS };
