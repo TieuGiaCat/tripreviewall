@@ -27,6 +27,7 @@ const topicsRoutes = require("./routes/topicsRoutes");
 const rssRoute = require("./routes/rssRoute");
 const auditLogRoutes = require("./routes/auditLogRoutes");
 const pageSeoRoutes = require("./routes/pageSeoRoutes");
+const mcpRoute = require("./routes/mcpRoute");
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -129,6 +130,9 @@ async function routeRequest(req, res) {
     res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Request blocked: it didn't come from the Tripreviewall admin. Reload the page and try again.");
   }
+
+  // ---- MCP endpoint for Claude (own Bearer-token auth; see routes/mcpRoute.js) ----
+  if (pathname === "/mcp") return mcpRoute.handle(req, res);
 
   // ---- Static assets ----
   if (method === "GET" && pathname.startsWith("/admin/public/")) {
