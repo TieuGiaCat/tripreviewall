@@ -166,6 +166,7 @@ CREATE TABLE IF NOT EXISTS click_logs (
   platform TEXT NOT NULL CHECK (platform IN ('fareharbor', 'tripadvisor', 'getyourguide', 'viator')),
   clicked_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- source / visitor / flag columns are added by migrations/005_click_logs_quality.sql
 
 CREATE INDEX IF NOT EXISTS idx_click_logs_tour_slug ON click_logs(tour_slug);
 CREATE INDEX IF NOT EXISTS idx_click_logs_platform ON click_logs(platform);

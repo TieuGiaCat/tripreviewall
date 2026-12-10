@@ -184,40 +184,52 @@ const TOOLS = [
   {
     name: "affiliate_click_stats",
     title: "Affiliate click stats",
-    description: "Counts of affiliate booking-link clicks (FareHarbor, Tripadvisor, GetYourGuide, Viator) over the last N days, grouped by tour, article, platform or day.",
+    description: "Counts of affiliate booking-link clicks (FareHarbor, Tripadvisor, GetYourGuide, Viator) over the last N days, grouped by tour, article, platform, day, source (tour page / article / ad landing page) or flag. By default only real clicks are counted: clicks flagged as bot, burst (too many from one IP), repeat (same visitor, same button within 30 min) or unknown (page not live) are left out and summarised in filteredOut. Set include_flagged to count them too. uniqueVisitors counts distinct daily visitors (clicks logged since Dec 2026 only).",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
       properties: {
         days: { type: "integer", minimum: 1, maximum: 730, default: 30 },
-        group_by: { type: "string", enum: ["tour", "post", "platform", "day", "tour_platform"], default: "tour" },
-        tour_slug: { type: "string", description: "Only clicks from this tour page." },
+        group_by: { type: "string", enum: ["tour", "post", "platform", "day", "tour_platform", "source", "flag"], default: "tour" },
+        tour_slug: { type: "string", description: "Only clicks for this tour (tour page and its landing page)." },
         platform: { type: "string", enum: ["fareharbor", "tripadvisor", "getyourguide", "viator"] },
+        source: { type: "string", enum: ["tour", "article", "landing"], description: "Only clicks from tour pages, articles or ad landing pages." },
+        include_flagged: { type: "boolean", default: false, description: "Also count clicks flagged as bot/burst/repeat/unknown." },
         limit: { type: "integer", minimum: 1, maximum: 500, default: 50 },
       },
     },
     async run(a) {
       const days = clampInt(a.days, 30, 1, 730), limit = clampInt(a.limit, 50, 1, 500);
-      const params = [days]; const where = ["clicked_at >= now() - ($1 || ' days')::interval"];
-      if (a.tour_slug) { params.push(str(a.tour_slug)); where.push(`tour_slug = $${params.length}`); }
-      if (a.platform) { params.push(a.platform); where.push(`platform = $${params.length}`); }
+      const params = [days]; const base = ["clicked_at >= now() - ($1 || ' days')::interval"];
+      if (a.tour_slug) { params.push(str(a.tour_slug)); base.push(`tour_slug = $${params.length}`); }
+      if (a.platform) { params.push(a.platform); base.push(`platform = $${params.length}`); }
+      if (a.source) { params.push(a.source); base.push(`source = $${params.length}`); }
       const groups = {
         tour: { cols: "tour_slug", extra: "tour_slug IS NOT NULL" },
         post: { cols: "post_slug", extra: "post_slug IS NOT NULL" },
         platform: { cols: "platform" },
         day: { cols: "to_char(date_trunc('day', clicked_at), 'YYYY-MM-DD') AS day", groupBy: "1", order: "1 DESC" },
         tour_platform: { cols: "tour_slug, platform", extra: "tour_slug IS NOT NULL" },
+        source: { cols: "source" },
+        flag: { cols: "coalesce(flag, 'counted') AS flag", groupBy: "1" },
       };
-      const g = groups[a.group_by] || groups.tour;
-      if (g.extra) where.push(g.extra);
-      const groupBy = g.groupBy || g.cols;
-      const sql = `SELECT ${g.cols}, COUNT(*)::int AS clicks FROM click_logs WHERE ${where.join(" AND ")}
-                   GROUP BY ${groupBy} ORDER BY ${g.order || "clicks DESC"} LIMIT ${limit}`;
-      const [rows, total] = await Promise.all([
+      const groupBy = groups[a.group_by] ? a.group_by : "tour";
+      const g = groups[groupBy];
+      const showAll = a.include_flagged === true || groupBy === "flag";
+      const where = [...base, ...(showAll ? [] : ["flag IS NULL"]), ...(g.extra ? [g.extra] : [])];
+      const sql = `SELECT ${g.cols}, COUNT(*)::int AS clicks, COUNT(DISTINCT visitor)::int AS unique_visitors FROM click_logs WHERE ${where.join(" AND ")}
+                   GROUP BY ${g.groupBy || g.cols} ORDER BY ${g.order || "clicks DESC"} LIMIT ${limit}`;
+      const totalWhere = [...base, ...(showAll ? [] : ["flag IS NULL"])].join(" AND ");
+      const [rows, total, flagged] = await Promise.all([
         db.query(sql, params),
-        db.query(`SELECT COUNT(*)::int AS n FROM click_logs WHERE ${where.join(" AND ")}`, params),
+        db.query(`SELECT COUNT(*)::int AS n, COUNT(DISTINCT visitor)::int AS v FROM click_logs WHERE ${totalWhere}`, params),
+        db.query(`SELECT flag, COUNT(*)::int AS n FROM click_logs WHERE ${base.join(" AND ")} AND flag IS NOT NULL GROUP BY flag ORDER BY 2 DESC`, params),
       ]);
-      return { days, groupBy: a.group_by || "tour", totalClicks: total.rows[0].n, rows: rows.rows };
+      const filteredOut = Object.fromEntries(flagged.rows.map((r) => [r.flag, r.n]));
+      return {
+        days, groupBy, countsFlagged: showAll, totalClicks: total.rows[0].n, uniqueVisitors: total.rows[0].v,
+        filteredOut, rows: rows.rows,
+      };
     },
   },
   {
@@ -492,6 +504,88 @@ const TOOLS = [
     async run(a) {
       if (!["published", "draft"].includes(a.status)) throw new ToolError("status must be published or draft.");
       return setPostStatus(str(a.slug), a.status);
+    },
+  },
+  {
+    name: "add_image_from_url",
+    title: "Add image from URL",
+    description: "Download an image from a public https URL, convert it to WebP and save it on tripreviewall.com (/uploads/media/). target tour_gallery adds it to a tour's gallery (position start makes it the main photo), post_featured sets a blog post's featured image, media_only just saves it and returns the site URL (e.g. to use in update_post body_html). If the tour or post is live, its page is rebuilt right away, so show the owner the image and get their OK before changing a live page. Only use images the operator or the owner has the right to use.",
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        image_url: { type: "string", description: "Public https:// URL of the image (jpg, png, webp, gif…)." },
+        target: { type: "string", enum: ["tour_gallery", "post_featured", "media_only"], default: "media_only" },
+        slug: { type: "string", description: "Tour slug (tour_gallery) or post slug (post_featured)." },
+        position: { type: "string", enum: ["end", "start"], default: "end", description: "tour_gallery only: start = becomes the main (first) photo." },
+        name: { type: "string", description: "Short words for the file name, e.g. 'mauka luau fire knife'. Defaults to the slug." },
+        expected_updated_at: { type: "string", description: "updatedAt from get_tour / get_post; refused if the item changed since." },
+      },
+      required: ["image_url"],
+    },
+    async run(a) {
+      const { fetchAndConvertToWebp } = require("../upload");
+      const { logAudit } = require("../auditLog");
+      const imageUrl = str(a.image_url);
+      if (!/^https:\/\//i.test(imageUrl)) throw new ToolError("image_url must be a public https:// URL.");
+      const target = a.target || "media_only";
+      if (!["tour_gallery", "post_featured", "media_only"].includes(target)) throw new ToolError("target must be tour_gallery, post_featured or media_only.");
+      const slug = str(a.slug);
+      if (target !== "media_only" && !slug) throw new ToolError(`slug is required for ${target}.`);
+
+      let row = null;
+      if (target !== "media_only") {
+        const table = target === "tour_gallery" ? "tours" : "posts";
+        const cols = table === "tours" ? "id, slug, status, island, price_from, updated_at, data"
+          : "id, slug, status, category, island_tag, content_format, published_at, updated_at, data";
+        row = (await db.query(`SELECT ${cols} FROM ${table} WHERE slug = $1`, [slug])).rows[0];
+        if (!row) throw new ToolError(`No ${table === "tours" ? "tour" : "post"} with slug "${slug}". Nothing was downloaded.`);
+        if (a.expected_updated_at !== undefined && str(a.expected_updated_at) !== iso(row.updated_at)) {
+          throw new ToolError(`"${slug}" changed after you read it. Read it again. Nothing was changed.`);
+        }
+      }
+
+      // Same source already on this tour's gallery: don't download it twice.
+      const data = (row && row.data) || {};
+      const sources = data.galleryImportSources || {};
+      if (target === "tour_gallery" && sources[imageUrl] && (data.gallery || []).includes(sources[imageUrl])) {
+        return { added: false, message: "This image is already in the tour's gallery.", siteUrl: sources[imageUrl], gallery: data.gallery };
+      }
+
+      let saved;
+      try { saved = await fetchAndConvertToWebp(imageUrl, str(a.name) || slug || "image"); }
+      catch (e) { throw new ToolError(`Could not download the image: ${e.message} Nothing was changed.`); }
+      const out = { added: true, target, siteUrl: saved, absoluteUrl: `${siteUrl()}${saved}` };
+
+      if (target === "media_only") {
+        await logAudit(MCP_USER, "create", "media", saved, `Claude (MCP) imported image from URL ${imageUrl.slice(0, 120)}`);
+        return out;
+      }
+
+      if (target === "tour_gallery") {
+        const gallery = (data.gallery || []).filter((g) => g !== saved);
+        data.gallery = a.position === "start" ? [saved, ...gallery] : [...gallery, saved];
+        data.galleryImportSources = { ...sources, [imageUrl]: saved };
+        await db.query("UPDATE tours SET data = $1, updated_at = now() WHERE id = $2", [JSON.stringify(data), row.id]);
+        await logAudit(MCP_USER, "update", "tour", slug, `Claude (MCP) added a gallery image from URL to tour "${data.name || slug}"`);
+        out.gallery = data.gallery;
+        if (row.status === "published") {
+          const { generateTourFile, regenerateListingPages } = require("../ssr/generator");
+          const problems = [];
+          genProblems(problems, await generateTourFile({ slug: row.slug, status: row.status, island: row.island, price_from: row.price_from, data }));
+          genProblems(problems, await regenerateListingPages());
+          Object.assign(out, { live: true, url: `${siteUrl()}/tours/${slug}`, pageProblems: problems });
+        } else out.live = false;
+        return out;
+      }
+
+      out.previousImage = data.featuredImage || null;
+      data.featuredImage = saved;
+      await db.query("UPDATE posts SET data = $1, updated_at = now() WHERE id = $2", [JSON.stringify(data), row.id]);
+      await logAudit(MCP_USER, "update", "post", slug, `Claude (MCP) set the featured image of post "${data.title || slug}" from URL`);
+      if (row.status === "published") Object.assign(out, { live: true }, await rebuildPost(slug));
+      else out.live = false;
+      return out;
     },
   },
 ];
