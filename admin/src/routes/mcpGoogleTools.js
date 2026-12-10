@@ -370,3 +370,7 @@ function ga4Rows(out) {
 
 module.exports.toDate = toDate;
 module.exports.gaqlLike = gaqlLike;
+module.exports.adsBase = adsBase;
+module.exports.adsHeaders = adsHeaders;
+module.exports.customerId = customerId;
+module.exports.adsSearch = adsSearch;
