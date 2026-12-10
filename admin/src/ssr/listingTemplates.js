@@ -2,6 +2,7 @@ const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
 const { tourCardHtml, imgUrl, coverImg, preloadImg, absUrl } = require("./sharedHtml");
 const { ISLANDS } = require("./islands");
+const { isTourIndexable } = require("../lib/tourIndexing");
 
 const { SITE_URL, CATEGORY_GRADIENTS, DEFAULT_GRADIENT, BLOG_CATEGORIES: DEFAULT_CATEGORY_LIST } = require("../siteConfig");
 
@@ -30,7 +31,8 @@ function toursPaginationHtml(page, totalPages) {
 }
 
 function renderToursIndexHtml(tours, page = 1) {
-  const sorted = [...tours].sort((a, b) => (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || (b.ratingScore || 0) - (a.ratingScore || 0) || a.title.localeCompare(b.title));
+  // Tours Google may index come first, so they sit on the first listing pages.
+  const sorted = [...tours].sort((a, b) => Number(isTourIndexable(b)) - Number(isTourIndexable(a)) || (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || (b.ratingScore || 0) - (a.ratingScore || 0) || a.title.localeCompare(b.title));
   const totalPages = Math.max(1, Math.ceil(sorted.length / TOURS_PER_PAGE));
   page = Math.min(Math.max(1, page), totalPages);
   const start = (page - 1) * TOURS_PER_PAGE;
@@ -311,7 +313,11 @@ ${scriptTags(["main"])}
    ============================================================ */
 function renderIslandPageHtml(islandSlug, tours, posts, destinationOverride) {
   const island = ISLANDS.find((i) => i.slug === islandSlug);
-  const islandTours = tours.filter((t) => t.island === island.name);
+  // Most-reviewed first; the indexable ones also get a plain link list below
+  // the cards, so each is one click from its island page.
+  const islandTours = tours.filter((t) => t.island === island.name)
+    .sort((a, b) => Number(isTourIndexable(b)) - Number(isTourIndexable(a)) || (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || a.title.localeCompare(b.title));
+  const moreIslandTours = islandTours.slice(8).filter(isTourIndexable);
   const islandPosts = posts.filter((p) => p.island === island.name);
 
   // Admin-edited intro/hero photo (Destinations module) take priority over
@@ -364,6 +370,8 @@ ${siteHeader()}
 
     <div class="section-header-row"><h2 class="section-title">Tours on ${island.name}</h2></div>
     <div class="tour-grid">${islandTours.slice(0, 8).map((t) => tourCardHtml(t, "../", "")).join("") || `<p style="color:var(--color-text-muted);">No tours tracked yet.</p>`}</div>
+    ${moreIslandTours.length ? `<div class="section-header-row"><h2 class="section-title">More ${island.name} Tours We Review</h2></div>
+    <ul class="dest-tour-links">${moreIslandTours.map((t) => `<li><a href="/tours/${esc(t.slug)}">${esc(t.title)}</a></li>`).join("")}</ul>` : ""}
     <div class="view-all-wrap"><a href="/tours?q=${encodeURIComponent(island.name)}" class="btn btn-secondary">View All Tours on This Island</a></div>
 
     <section class="section">

@@ -10,6 +10,7 @@ const { checkLink } = require("../lib/affiliateLinks");
 const { currentSiteInfo } = require("../lib/siteInfo");
 const tc = require("./tourContent");
 const { ratingSources } = require("../lib/tourRating");
+const { isTourIndexable } = require("../lib/tourIndexing");
 
 /**
  * Platform cards for the "Review" tab — Admin tab 2 platforms if any were
@@ -340,7 +341,7 @@ function jsonLd(tour) {
 
 /**
  * Renders the full static Tour Detail page HTML.
- * `similarTours` — an array of up to 3 tour objects (same shape), already
+ * `similarTours` — an array of up to 6 tour objects (same shape), already
  * fetched by the caller (see ssr/generator.js) from the same island.
  */
 function renderTourPageHtml(tour, similarTours) {
@@ -361,7 +362,7 @@ function renderTourPageHtml(tour, similarTours) {
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(metaDesc)}">
 <link rel="canonical" href="${canonical}">
-<meta property="og:type" content="website">
+${isTourIndexable(tour) ? "" : '<meta name="robots" content="noindex, follow">\n'}<meta property="og:type" content="website">
 <meta property="og:title" content="${esc(socialTitle)}">
 <meta property="og:description" content="${esc(metaDesc)}">
 ${heroImg ? `<meta property="og:image" content="${esc(absUrl(imgUrl(heroImg, 1200)))}">` : ""}

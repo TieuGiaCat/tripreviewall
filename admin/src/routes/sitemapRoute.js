@@ -3,6 +3,7 @@ const { query } = require("../db");
 const { SITE_URL } = require("../siteConfig");
 const { ISLANDS } = require("../ssr/islands");
 const { TOURS_PER_PAGE } = require("../ssr/listingTemplates");
+const { isTourIndexable } = require("../lib/tourIndexing");
 
 
 // Static pages that always exist, independent of DB content.
@@ -29,10 +30,13 @@ function urlEntry(loc, lastmod, priority) {
 
 async function generateSitemap(req, res) {
   let tourRows = [];
+  let allTourCount = 0;
   let postRows = [];
   try {
-    const toursResult = await query(`SELECT slug, updated_at FROM tours WHERE status = 'published'`);
-    tourRows = toursResult.rows;
+    const toursResult = await query(`SELECT slug, updated_at, data FROM tours WHERE status = 'published'`);
+    allTourCount = toursResult.rows.length;
+    // Tours marked noindex (lib/tourIndexing.js) stay on the site but out of the sitemap.
+    tourRows = toursResult.rows.filter(isTourIndexable);
     const postsResult = await query(`SELECT slug, updated_at FROM posts WHERE status = 'published'`);
     postRows = postsResult.rows;
   } catch (err) {
@@ -43,7 +47,7 @@ async function generateSitemap(req, res) {
 
   const entries = [
     ...STATIC_PAGES.map((p) => urlEntry(`${SITE_URL}${p.path}`, null, p.priority)),
-    ...Array.from({ length: Math.max(0, Math.ceil(tourRows.length / TOURS_PER_PAGE) - 1) }, (_, i) => urlEntry(`${SITE_URL}/tours/page/${i + 2}`, null, "0.5")),
+    ...Array.from({ length: Math.max(0, Math.ceil(allTourCount / TOURS_PER_PAGE) - 1) }, (_, i) => urlEntry(`${SITE_URL}/tours/page/${i + 2}`, null, "0.5")),
     ...tourRows.map((t) => urlEntry(`${SITE_URL}/tours/${t.slug}`, t.updated_at, "0.8")),
     ...postRows.map((p) => urlEntry(`${SITE_URL}/blog/${p.slug}`, p.updated_at, "0.6")),
   ];
