@@ -45,6 +45,8 @@ for (const f of publicSources) {
     if (INLINE.test(line) || /<script>\s*$/.test(line.trim()) || /<script>[^<]/.test(line)) {
       // generator.js only mentions <script> in comments/regexes for tracking snippets
       if (/^\s*(\*|\/\/)/.test(line) || /\.replace\(|match\(/.test(line)) return;
+      // A deliberate inline snippet is marked check:allow-inline (Consent Mode defaults).
+      if (/check:allow-inline/.test(line)) return;
       failed++;
       console.error(`✗ inline code in ${path.relative(ADMIN, f)}:${i + 1}: ${line.trim().slice(0, 100)}`);
     }

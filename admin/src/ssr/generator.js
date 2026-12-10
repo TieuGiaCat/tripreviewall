@@ -76,7 +76,8 @@ function isGoogleTag(attrs, body) {
    lets anyone reject, and a saved choice or Global Privacy Control
    overrides the default on every page before the tags run. */
 const CONSENT_REGIONS = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "CH"];
-const CONSENT_DEFAULTS = `<script>
+// Inline on purpose: it must run before any tag, without an extra request.
+const CONSENT_DEFAULTS = /* check:allow-inline */ `<script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.trvConsentMode=true;
 (function(){var d={ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied"},g={ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"},c=null;
 try{c=(JSON.parse(localStorage.getItem("trv_consent_v1")||"null")||{}).choice||null}catch(e){}
