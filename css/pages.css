@@ -18,6 +18,10 @@
 .dest-hero-content h1 { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-display); margin: 0 0 8px; }
 .dest-hero-content p { font-size: var(--text-body); opacity: 0.9; margin: 0; }
 .dest-intro { font-size: var(--text-body-lg); color: var(--color-text); max-width: 800px; margin-bottom: 48px; line-height: 1.6; }
+.dest-tour-links { list-style: none; padding: 0; margin: 0 0 32px; columns: 2 280px; column-gap: 32px; }
+.dest-tour-links li { break-inside: avoid; padding: 6px 0; border-bottom: 1px solid var(--color-border); }
+.dest-tour-links a { color: var(--color-text); text-decoration: none; }
+.dest-tour-links a:hover { text-decoration: underline; }
 .dest-island-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0 40px; }
 .dest-island-tab { padding: 8px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: var(--text-meta); font-weight: 500; background: var(--color-bg-alt); color: var(--color-text); }
 .dest-island-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }

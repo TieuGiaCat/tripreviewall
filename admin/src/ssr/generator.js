@@ -12,6 +12,7 @@ const { ensureSiteInfo } = require("../lib/siteInfo");
 const { PAGES_DIR } = require("../siteConfig");
 const { parsePageSource, renderStaticPage } = require("./pageTemplate");
 const { assetV } = require("./assetVersion");
+const { isTourIndexable } = require("../lib/tourIndexing");
 
 const { SITE_ROOT } = require("../siteConfig");
 const TOURS_DIR = path.join(SITE_ROOT, "tours");
@@ -153,6 +154,25 @@ async function removeFile(p, what) {
   }
 }
 
+/**
+ * "Similar tours" on a tour page: up to 6 indexable tours from the same island.
+ * They are the next ones after this tour in a fixed ring (sorted by tour type,
+ * then slug), so tours of the same kind sit side by side, and every indexable
+ * tour gets links from the 6 tours before it, not only the popular ones.
+ */
+const SIMILAR_TOURS = 6;
+function pickSimilarTours(slug, islandTours) {
+  const ring = islandTours.filter((t) => t.slug === slug || isTourIndexable(t))
+    .sort((a, b) => String(a.tourType).localeCompare(String(b.tourType)) || a.slug.localeCompare(b.slug));
+  const i = ring.findIndex((t) => t.slug === slug);
+  const out = [];
+  for (let k = 1; k < ring.length && out.length < SIMILAR_TOURS; k++) {
+    const t = ring[((i < 0 ? -1 : i) + k + ring.length) % ring.length];
+    if (t.slug !== slug) out.push(t);
+  }
+  return out;
+}
+
 /** Writes/updates the static file for a published tour. No-ops silently if SITE_ROOT isn't configured yet. */
 async function generateTourFile(tourRow) {
   await ensureSiteInfo();
@@ -166,10 +186,10 @@ async function generateTourFile(tourRow) {
     let similar = [];
     try {
       const result = await query(
-        `SELECT slug, island, price_from, data FROM tours WHERE status = 'published' AND island = $1 AND slug != $2 LIMIT 3`,
-        [tourRow.island, tourRow.slug]
+        `SELECT slug, island, price_from, data FROM tours WHERE status = 'published' AND island = $1`,
+        [tourRow.island]
       );
-      similar = result.rows.map(toPublicShape);
+      similar = pickSimilarTours(tourRow.slug, result.rows.map(toPublicShape));
     } catch (err) {
       console.error("[ssr] Could not load similar tours:", err.message);
     }
@@ -439,5 +459,5 @@ module.exports = {
   whenIdle,
   generateTourFile, removeTourFile, generatePostFile, removePostFile,
   isReservedSlug, regenerateListingPages, regenerateAllPages, generateStaticPages, SITE_ROOT,
-  gateForConsent, CONSENT_DEFAULTS,
+  gateForConsent, CONSENT_DEFAULTS, pickSimilarTours,
 };
