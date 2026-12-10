@@ -1,0 +1,149 @@
+{
+  "tour": "Mauka Warriors Luau",
+  "slug": "mauka-warriors-luau",
+  "operatorTerms": ["mauka", "makua", "mauku", "warrior"],
+  "economics": {
+    "bookingValue": 500,
+    "commissionRate": 0.15,
+    "costCapRate": 0.08,
+    "maxCostPerBooking": 40,
+    "cpcCap": 1.20,
+    "basis": "Booking value = price before FareHarbor's 6% booking fee and before tax (Online mean $506, Google conversion value $497-575). Commission 15% = ~$75. Cost cap 8% = $40 per booking. Max CPC = $40 x expected click-to-booking rate, never above the $1.20 phase 1 cap."
+  },
+  "campaign": {
+    "name": "TRA Mauka Warriors Luau Search P1",
+    "budget": 25.00,
+    "networks": "Google search",
+    "bidStrategy": "Manual CPC",
+    "languages": "en",
+    "targetingMethod": "Location of presence",
+    "exclusionMethod": "Location of presence",
+    "adSchedule": "(Monday[06:00-22:00]);(Tuesday[06:00-22:00]);(Wednesday[06:00-22:00]);(Thursday[06:00-22:00]);(Friday[06:00-22:00]);(Saturday[06:00-22:00]);(Sunday[06:00-22:00])",
+    "scheduleNote": "Account time zone assumed Pacific/Honolulu (the operator account). Online bookings come 7 AM-5 PM HST at 6-7% per hour and under 2% per hour from midnight to 4 AM; 6 AM-10 PM keeps the buying hours and cuts the dead ones.",
+    "locations": [
+      { "id": "2840", "name": "United States" },
+      { "id": "2124", "name": "Canada" }
+    ],
+    "finalUrl": "https://tripreviewall.com/tours/mauka-warriors-luau",
+    "path1": "Mauka-Luau",
+    "path2": "Review"
+  },
+  "adGroups": [
+    {
+      "name": "Brand - Core",
+      "maxCpc": 1.20,
+      "cvrAssumed": 0.03,
+      "cpcNote": "$40 x 3% = $1.20. Operator brand traffic converted 4.3-4.9% on its own site; we assume less through a review page.",
+      "keywords": [
+        ["mauka warriors luau", "Exact"], ["mauka warriors luau", "Phrase"],
+        ["mauka warrior luau", "Exact"], ["mauka warriors", "Exact"],
+        ["warriors luau", "Exact"], ["warrior luau", "Exact"], ["warrior luau oahu", "Phrase"],
+        ["mauka luau", "Exact"], ["makua luau", "Exact"], ["makua warriors", "Exact"],
+        ["mauku warriors", "Exact"], ["forgotten warriors luau", "Phrase"], ["mauka warriors luau oahu", "Phrase"],
+        ["mauka warriors luau kapolei", "Phrase"]
+      ],
+      "negatives": ["review", "reviews", "price", "prices", "cost", "discount", "code", "coupon", "promo", "military", "shuttle", "transportation", "menu", "address", "location"],
+      "headlines": ["Mauka Warriors Luau Review", "Mauka Warriors Luau: Worth It?", "Mauka Warriors: Pros and Cons"]
+    },
+    {
+      "name": "Reviews",
+      "maxCpc": 1.20,
+      "cvrAssumed": 0.053,
+      "cpcNote": "$40 x 5.3% = $2.12, capped at $1.20. Operator 'review' terms converted 5.3% (CPA $54).",
+      "keywords": [
+        ["mauka warriors luau review", "Phrase"], ["mauka warriors luau reviews", "Phrase"],
+        ["mauka luau reviews", "Phrase"], ["warrior luau review", "Phrase"],
+        ["mauka warriors luau worth it", "Phrase"], ["is mauka warriors luau good", "Phrase"]
+      ],
+      "negatives": [],
+      "headlines": ["Mauka Warriors Luau Reviews", "Real Reviews, Good and Bad", "Is Mauka Warriors Worth It?"]
+    },
+    {
+      "name": "Prices and Discounts",
+      "maxCpc": 1.20,
+      "cvrAssumed": 0.04,
+      "cpcNote": "$40 x 4% = $1.60, capped at $1.20. Operator discount terms: CPA $41; military terms: CPA $42.",
+      "keywords": [
+        ["mauka warriors luau prices", "Phrase"], ["mauka warriors luau price", "Phrase"],
+        ["mauka warriors luau cost", "Phrase"], ["mauka warriors luau tickets", "Phrase"],
+        ["mauka warriors luau packages", "Phrase"], ["mauka warriors luau seating", "Phrase"],
+        ["mauka warriors luau discount", "Phrase"], ["mauka warriors luau discount code", "Phrase"],
+        ["mauka warriors luau promo code", "Phrase"], ["mauka warriors luau military discount", "Phrase"],
+        ["mauka warriors luau kamaaina", "Phrase"], ["mauka luau discount code", "Phrase"],
+        ["warrior luau discount code", "Phrase"], ["mauka warriors discount code", "Phrase"]
+      ],
+      "negatives": [],
+      "headlines": ["Mauka Luau Prices Compared", "Military Save 25% With ID", "Kamaaina Save 20% With ID"]
+    },
+    {
+      "name": "Location Transport Menu",
+      "maxCpc": 0.80,
+      "cvrAssumed": 0.02,
+      "cpcNote": "$40 x 2% = $0.80. Address, location and menu searches are mostly planning or navigation (operator CVR 1-3%).",
+      "keywords": [
+        ["mauka warriors luau location", "Phrase"], ["mauka warriors luau address", "Phrase"],
+        ["mauka warriors luau transportation", "Phrase"], ["mauka warriors luau shuttle", "Phrase"],
+        ["mauka warriors luau menu", "Phrase"], ["mauka warriors luau drinks", "Phrase"],
+        ["mauka warriors luau show only", "Phrase"], ["mauka warriors luau ko olina", "Phrase"]
+      ],
+      "negatives": [],
+      "headlines": ["Mauka Luau Shuttle and Menu", "Free Shuttle From Ko Olina", "Waikiki Shuttle $30 Round Trip"]
+    }
+  ],
+  "sharedHeadlines": [
+    "We Read 3,852 Guest Reviews",
+    "The Good and the Bad, Counted",
+    "Independent Luau Review",
+    "Strong Show, Weak Buffet",
+    "Compare All 3 Luau Packages",
+    "Adult Tickets From $147.34",
+    "Read the Downsides First",
+    "Fire-Knife Show in Kapolei",
+    "How Far Is It From Waikiki?",
+    "Is Alcohol Included? See Here",
+    "Check Dates on FareHarbor",
+    "Moi vs Alii vs Koa Seating"
+  ],
+  "descriptions": [
+    "We read 3,852 reviews of Mauka Warriors Luau, including every 1- to 3-star review.",
+    "See what guests praise, the top complaints and how the 3 seating packages compare.",
+    "In Kapolei, 22-25 miles from Waikiki. Shuttle $30 from Waikiki, free from Ko Olina.",
+    "Independent review site. Book on FareHarbor; we may earn a commission."
+  ],
+  "backupAd": {
+    "note": "Paused copy without the operator name, for use if the operator files a trademark complaint.",
+    "headlines": [
+      "Kapolei Luau: Honest Review", "West Oahu Luau Compared", "Fire-Knife Luau: Real Reviews",
+      "We Read 3,852 Guest Reviews", "The Good and the Bad, Counted", "Independent Luau Review",
+      "Strong Show, Weak Buffet", "Compare All 3 Luau Packages", "Adult Tickets From $147.34",
+      "Read the Downsides First", "How Far Is It From Waikiki?", "Is Alcohol Included? See Here",
+      "Check Dates on FareHarbor", "Free Shuttle From Ko Olina", "Military Save 25% With ID"
+    ],
+    "descriptions": [
+      "We read 3,852 reviews of this Kapolei luau, including every 1- to 3-star review.",
+      "See what guests praise, the top complaints and how the 3 seating packages compare.",
+      "In Kapolei, 22-25 miles from Waikiki. Shuttle $30 from Waikiki, free from Ko Olina.",
+      "Independent review site. Book on FareHarbor; we may earn a commission."
+    ],
+    "path1": "Kapolei-Luau",
+    "path2": "Review"
+  },
+  "campaignNegatives": [
+    ["getyourguide", "Phrase"], ["get your guide", "Phrase"], ["viator", "Phrase"],
+    ["tripadvisor", "Phrase"], ["trip advisor", "Phrase"],
+    ["job", "Broad"], ["jobs", "Broad"], ["careers", "Broad"], ["career", "Broad"], ["hiring", "Broad"], ["employment", "Broad"], ["salary", "Broad"], ["audition", "Broad"],
+    ["mini golf", "Phrase"], ["what is a luau", "Phrase"], ["mauna kea", "Phrase"], ["maui", "Broad"], ["free", "Broad"]
+  ],
+  "sitelinks": [
+    { "text": "Read the Downsides", "d1": "Buffet: 77 of 156 low reviews", "d2": "Crowds, views and shuttle too", "url": "https://tripreviewall.com/mauka-warriors-luau#downsides" },
+    { "text": "Compare Packages", "d1": "Moi, Alii and Koa seating", "d2": "Adult prices and inclusions", "url": "https://tripreviewall.com/mauka-warriors-luau#packages" },
+    { "text": "Getting There", "d1": "Kapolei, 22-25 miles from Waikiki", "d2": "Shuttle prices and pickup times", "url": "https://tripreviewall.com/mauka-warriors-luau#getting-there" },
+    { "text": "Drinks and Cancellation", "d1": "What drink tickets cover", "d2": "Refund rules checked Nov 2026", "url": "https://tripreviewall.com/mauka-warriors-luau#good-to-know" }
+  ],
+  "callouts": ["3,852 Reviews Read", "Downsides Shown First", "Independent Review Site", "Free Ko Olina Shuttle", "Military 25% Off", "Kamaaina 20% Off"],
+  "seasonality": {
+    "index2024": { "Jan": 28, "Feb": 44, "Mar": 75, "Apr": 74, "May": 70, "Jun": 124, "Jul": 160, "Aug": 138, "Sep": 138, "Oct": 133, "Nov": 104, "Dec": 110 },
+    "budgetCalendar": "Dec $25/day; Jan $10; Feb $15; Mar-May $20; Jun-Oct $30-35 only if commission earned per ad click (bookings x booking value x 15% / clicks) is at least 1.875 x the average CPC (the 8% cap); Nov $25. Change budgets by hand in Google Ads; Editor files do not schedule budgets.",
+    "leadTime": "Online lead time median 4 days; 31% within 1 day, 61% within 7 days: ads run every day, no early-booking push."
+  }
+}
