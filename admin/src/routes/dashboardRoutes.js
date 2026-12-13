@@ -24,34 +24,26 @@ async function showDashboard(req, res, user) {
 
   const body = `
     <h1 class="page-title">Dashboard</h1>
-    <p class="page-sub">Welcome back, ${esc(user.name || user.email)}.</p>
+    <p class="page-sub">What is live on tripreviewall.com right now</p>
     ${dbError ? `<div class="alert alert-error">Database error: ${esc(dbError)}. Check DATABASE_URL and that migrations have run (see SETUP.md).</div>` : ""}
 
     <div class="stat-grid">
-      <div class="stat-card"><div class="stat-number">${publishedTours}</div><div class="stat-label">Published Tours</div></div>
-      <div class="stat-card"><div class="stat-number">${draftTours}</div><div class="stat-label">Draft Tours</div></div>
-      <div class="stat-card"><div class="stat-number">${publishedPosts}</div><div class="stat-label">Published Posts</div></div>
-      <div class="stat-card"><div class="stat-number">${draftPosts}</div><div class="stat-label">Draft Posts</div></div>
+      <div class="stat-card"><div class="stat-number">${publishedTours.toLocaleString("en-US")}</div><div class="stat-label">Published tours</div></div>
+      <div class="stat-card"><div class="stat-number">${draftTours}</div><div class="stat-label">Draft tours</div></div>
+      <div class="stat-card"><div class="stat-number">${publishedPosts}</div><div class="stat-label">Published posts</div></div>
+      <div class="stat-card"><div class="stat-number">${draftPosts}</div><div class="stat-label">Draft posts</div></div>
     </div>
 
     <div class="form-card">
-      <h2>Quick Links</h2>
+      <h2>Start something</h2>
       <div class="form-actions">
-        <a href="/admin/tours/new" class="btn btn-primary">+ New Tour</a>
-        <a href="/admin/posts/new" class="btn btn-primary">+ New Post</a>
-        <a href="/admin/tours" class="btn btn-secondary">View All Tours</a>
-        <a href="/admin/posts" class="btn btn-secondary">View All Posts</a>
+        <a href="/admin/tours/new" class="btn btn-primary">New tour</a>
+        <a href="/admin/posts/new" class="btn btn-secondary">New post</a>
+        <a href="/admin/tours" class="btn btn-secondary">View all tours</a>
+        <a href="/admin/posts" class="btn btn-secondary">View all posts</a>
       </div>
     </div>
 
-    <div class="form-card">
-      <h2>What's built so far</h2>
-      <p style="color:var(--color-text-muted);line-height:1.6;">
-        Every module in the sidebar is now built: Tours, Blog Posts, Leads, Destinations,
-        Authors, Media Library, Settings (Email + Tracking), Analytics and Users all have
-        full CRUD/management where relevant.
-      </p>
-    </div>
   `;
 
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });

@@ -55,10 +55,10 @@ function renderForm({ entry = {}, errors = [], isEdit = false, page = null, used
       <div class="form-card">
         <div class="form-row">
           <div class="form-field"><label>Focus keyphrase</label><input type="text" name="focusKeyphrase" value="${esc(entry.focus_keyphrase || "")}" placeholder="e.g. hawaii tour reviews"><div class="hint">You'll get the full SEO analysis after adding the page.</div></div>
-          <div class="form-field"><label>Meta Title</label><input type="text" name="metaTitle" value="${esc(entry.meta_title || "")}"></div>
+          <div class="form-field"><label>Meta title</label><input type="text" name="metaTitle" value="${esc(entry.meta_title || "")}"></div>
         </div>
         <div class="form-row full">
-          <div class="form-field"><label>Meta Description</label><input type="text" name="metaDescription" value="${esc(entry.meta_description || "")}"></div>
+          <div class="form-field"><label>Meta description</label><input type="text" name="metaDescription" value="${esc(entry.meta_description || "")}"></div>
         </div>
       </div>`;
   return `
@@ -68,12 +68,12 @@ function renderForm({ entry = {}, errors = [], isEdit = false, page = null, used
       <div class="form-card">
         <div class="form-row">
           <div class="form-field"><label>Label (for your reference)</label><input type="text" name="label" value="${esc(entry.label || "")}" placeholder="e.g. Contact" required></div>
-          <div class="form-field"><label>File Path (relative to site root)</label><input type="text" name="filePath" value="${esc(entry.file_path || "")}" placeholder="e.g. contact.html or index.html" ${isEdit ? "readonly" : ""} required><div class="hint">${isEdit ? "Can't be changed after creation — delete and re-add to point at a different file." : "The exact filename as it sits in your site's root folder."}</div></div>
+          <div class="form-field"><label>File path (relative to site root)</label><input type="text" name="filePath" value="${esc(entry.file_path || "")}" placeholder="e.g. contact.html or index.html" ${isEdit ? "readonly" : ""} required><div class="hint">${isEdit ? "Can't be changed after creation — delete and re-add to point at a different file." : "The exact filename as it sits in your site's root folder."}</div></div>
         </div>
       </div>
       ${panel}
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Add Page"}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : "Add page"}</button>
         <a href="/admin/page-seo" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
@@ -118,7 +118,7 @@ async function showPageSeoList(req, res, user) {
 
     <div class="form-card" style="overflow-x:auto;">
       <table class="data-table">
-        <thead><tr><th>Page</th><th>File</th><th title="SEO · Readability">SEO</th><th>Meta Title</th><th>Meta Description</th><th></th></tr></thead>
+        <thead><tr><th>Page</th><th>File</th><th title="SEO · Readability">SEO</th><th>Meta title</th><th>Meta description</th><th></th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>

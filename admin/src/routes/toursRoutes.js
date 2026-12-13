@@ -101,11 +101,11 @@ async function listTours(req, res, user, urlObj) {
         <td>${(() => { const sc = tourSeoScores(t.data || {}, t.slug); return scoreDots(sc.seoScore, sc.readabilityScore, t.data && t.data.focusKeyphrase); })()}</td>
         <td>${new Date(t.updated_at).toLocaleDateString()}</td>
         <td>
-          <a href="/admin/tours/${t.id}/edit" class="btn btn-secondary btn-sm">Edit</a>
-          <form method="POST" action="/admin/tours/${t.id}/delete" style="display:inline;"
+          <div class="row-actions"><a href="/admin/tours/${t.id}/edit" class="btn btn-secondary btn-sm">Edit</a>
+          <form method="POST" action="/admin/tours/${t.id}/delete"
                 onsubmit="return confirm('Delete this tour? This cannot be undone.');">
             <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-          </form>
+          </form></div>
         </td>
       </tr>`;
     })
@@ -115,11 +115,11 @@ async function listTours(req, res, user, urlObj) {
     <h1 class="page-title">Tours</h1>
     <p class="page-sub">${totalCount} tour${totalCount === 1 ? "" : "s"} total — showing ${rows.length ? (page - 1) * PAGE_SIZE + 1 : 0}–${(page - 1) * PAGE_SIZE + rows.length}. Search, filters and sorting run against the live database.</p>
     ${dbError ? `<div class="alert alert-error">Database error: ${esc(dbError)}. Check DATABASE_URL and that migrations have run.</div>` : ""}
-    ${urlObj.searchParams.get("warn") ? `<div class="alert alert-error">⚠ ${esc(urlObj.searchParams.get("warn"))}</div>` : ""}
+    ${urlObj.searchParams.get("warn") ? `<div class="alert alert-error">${esc(urlObj.searchParams.get("warn"))}</div>` : ""}
 
     <div class="toolbar">
       <form method="GET" action="/admin/tours" style="display:flex;gap:8px;">
-        <input type="search" name="q" placeholder="Search by name or slug…" value="${esc(search)}">
+        <input type="search" name="q" placeholder="Name or slug" value="${esc(search)}">
         <select name="status" style="padding:8px 12px;border:1px solid var(--color-border);border-radius:4px;">
           <option value="">All statuses</option>
           <option value="published" ${statusFilter === "published" ? "selected" : ""}>Published</option>
@@ -132,15 +132,15 @@ async function listTours(req, res, user, urlObj) {
         </select>
         <select name="links" style="padding:8px 12px;border:1px solid var(--color-border);border-radius:4px;">
           <option value="">All booking links</option>
-          <option value="missing" ${linksFilter === "missing" ? "selected" : ""}>⚠ Missing affiliate ID</option>
+          <option value="missing" ${linksFilter === "missing" ? "selected" : ""}>Missing affiliate ID</option>
         </select>
         <select name="sort" style="padding:8px 12px;border:1px solid var(--color-border);border-radius:4px;">
           ${Object.entries(SORTS).map(([key, o]) => `<option value="${key}" ${sort === key ? "selected" : ""}>${o.label}</option>`).join("")}
         </select>
         <button type="submit" class="btn btn-secondary">Filter</button>
       </form>
-      <a href="/admin/tours/new" class="btn btn-primary">+ New Tour</a>
-      <a href="/admin/tours/import" class="btn btn-secondary">Import / Export</a>
+      <a href="/admin/tours/new" class="btn btn-primary">New tour</a>
+      <a href="/admin/tours/import" class="btn btn-secondary">Import / export</a>
       <a href="/admin/tours/import-json" class="btn btn-secondary">Import JSON</a>
     </div>
 
@@ -189,37 +189,37 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
     .join("");
 
   return `
-    <h1 class="page-title">${isEdit ? "Edit Tour" : "New Tour"}</h1>
+    <h1 class="page-title">${isEdit ? "Edit tour" : "New tour"}</h1>
     <p class="page-sub">${isEdit ? esc(tour.slug) : "Fields marked with a real dash (—) below don't exist in the imported dataset yet — fill them in here."}</p>
 
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
 
     <form method="POST" action="${formAction}">
-      <div class="tab-nav" style="display:flex;gap:8px;margin-bottom:16px;">
-        <button type="button" class="btn btn-secondary tour-tab-btn" data-tab="basics" onclick="switchTourTab('basics')" style="background:var(--color-primary,#c1440e);color:#fff;">1. Basics</button>
-        <button type="button" class="btn btn-secondary tour-tab-btn" data-tab="content" onclick="switchTourTab('content')">2. Content &amp; Reviews</button>
-        <button type="button" class="btn btn-secondary tour-tab-btn" data-tab="packages" onclick="switchTourTab('packages')">3. Packages</button>
-        <button type="button" class="btn btn-secondary tour-tab-btn" data-tab="pagecontent" onclick="switchTourTab('pagecontent')">4. Page content</button>
+      <div class="tab-nav" role="tablist">
+        <button type="button" class="tour-tab-btn is-active" data-tab="basics" onclick="switchTourTab('basics')">1. Basics</button>
+        <button type="button" class="tour-tab-btn" data-tab="content" onclick="switchTourTab('content')">2. Content &amp; reviews</button>
+        <button type="button" class="tour-tab-btn" data-tab="packages" onclick="switchTourTab('packages')">3. Packages</button>
+        <button type="button" class="tour-tab-btn" data-tab="pagecontent" onclick="switchTourTab('pagecontent')">4. Page content</button>
       </div>
 
       <div class="tour-tab-panel" data-tab-panel="basics">
       <div class="form-card">
         <h2>General</h2>
         <div class="form-row">
-          <div class="form-field"><label>Tour Name</label><input type="text" name="name" required value="${esc(d.name || "")}"></div>
+          <div class="form-field"><label>Tour name</label><input type="text" name="name" required value="${esc(d.name || "")}"></div>
           <div class="form-field"><label>Slug</label><input type="text" name="slug" value="${esc(tour.slug || "")}"><div class="hint">Leave blank on create to auto-generate from the name.</div></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Company / Operator</label><input type="text" name="company" value="${esc(d.company || "")}"></div>
+          <div class="form-field"><label>Company / operator</label><input type="text" name="company" value="${esc(d.company || "")}"></div>
           <div class="form-field"><label>Island</label><select name="island"><option value="">— Select —</option>${islandOptions}</select></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Operator Contact Phone</label><input type="text" name="contactPhone" value="${esc(d.contactPhone || "")}" placeholder="e.g. (808) 555-0123"></div>
-          <div class="form-field"><label>Operator Contact Email</label><input type="email" name="contactEmail" value="${esc(d.contactEmail || "")}" placeholder="e.g. info@operator.com"></div>
+          <div class="form-field"><label>Operator contact phone</label><input type="text" name="contactPhone" value="${esc(d.contactPhone || "")}" placeholder="e.g. (808) 555-0123"></div>
+          <div class="form-field"><label>Operator contact email</label><input type="email" name="contactEmail" value="${esc(d.contactEmail || "")}" placeholder="e.g. info@operator.com"></div>
         </div>
         <div class="form-row">
           <div class="form-field"><label>City</label><input type="text" name="city" value="${esc(d.city || "")}"></div>
-          <div class="form-field"><label>Tour Type</label><input type="text" name="tourType" value="${esc(d.tourType || "")}" placeholder="e.g. Snorkel Tour"></div>
+          <div class="form-field"><label>Tour type</label><input type="text" name="tourType" value="${esc(d.tourType || "")}" placeholder="e.g. Snorkel Tour"></div>
         </div>
         <div class="form-row">
           <div class="form-field"><label>Duration</label><input type="text" name="durationLabel" value="${esc(d.durationLabel || "")}" placeholder="e.g. Half Day"></div>
@@ -231,42 +231,42 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
           </div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Price From (USD)</label><input type="number" step="1" min="0" name="priceFrom" value="${esc(tour.price_from != null ? tour.price_from : "")}"></div>
+          <div class="form-field"><label>Price from (USD)</label><input type="number" step="1" min="0" name="priceFrom" value="${esc(tour.price_from != null ? tour.price_from : "")}"></div>
           <div class="form-field"><label><input type="checkbox" name="editorsPick" value="1" ${(typeof d.editorsPick === "boolean" ? d.editorsPick : LEGACY_EDITORS_PICK_SLUGS.includes(tour.slug)) ? "checked" : ""}> Editor's Pick</label><div class="hint">Shows an "Editor's Pick" badge on the tour card and puts it first on the home page.</div></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>FareHarbor Item ID</label><input type="text" name="fareharborItemId" value="${esc(d.fareharborItemId || "")}" placeholder="e.g. 115595"><div class="hint">The primary item_id for this tour — used to match FareHarbor import files.</div></div>
+          <div class="form-field"><label>FareHarbor item ID</label><input type="text" name="fareharborItemId" value="${esc(d.fareharborItemId || "")}" placeholder="e.g. 115595"><div class="hint">The primary item_id for this tour — used to match FareHarbor import files.</div></div>
         </div>
       </div>
 
       <div class="form-card">
-        <h2>Booking Links</h2>
+        <h2>Booking links</h2>
         ${(() => { const issues = tourAffiliateIssues(d); return issues.length ? `<div class="alert" style="background:#fff8e1;border:1px solid #f0c36d;color:#7a5a00;margin-bottom:16px;"><strong>⚠ ${issues.length} booking link${issues.length > 1 ? "s are" : " is"} missing our affiliate ID</strong> — visitors can still book, but we earn no commission:<br>${issues.map((i) => "• " + esc(i.message)).join("<br>")}</div>` : ""; })()}
         <p class="hint" style="margin:-8px 0 16px;">Each toggle controls whether that button shows on the live Tour Detail page. FareHarbor uses the full "regular_link" URL from its own partner export (not a shortname) — the other three need a full affiliate URL from that platform's partner dashboard.</p>
 
         <div class="form-row">
-          <div class="form-field"><label>FareHarbor Regular Link</label><input type="text" name="fareharborRegularLink" data-aff="fareharbor" value="${esc(d.fareharborRegularLink || "")}" placeholder="https://fareharbor.com/embeds/book/.../items/.../"><div class="aff-warn" hidden></div></div>
+          <div class="form-field"><label>FareHarbor regular link</label><input type="text" name="fareharborRegularLink" data-aff="fareharbor" value="${esc(d.fareharborRegularLink || "")}" placeholder="https://fareharbor.com/embeds/book/.../items/.../"><div class="aff-warn" hidden></div></div>
           <div class="form-field">
             <label><input type="checkbox" name="showFareharbor" value="1" ${bl.fareharbor && bl.fareharbor.show === false ? "" : "checked"}> Show FareHarbor button</label>
           </div>
         </div>
         <div class="form-row full">
-          <div class="form-field"><label>FareHarbor Calendar Script</label><textarea name="fareharborCalendarScript" style="min-height:80px;font-family:monospace;font-size:12px;" data-aff="fareharbor-script" placeholder='&lt;script src="https://fareharbor.com/embeds/script/calendar/..."&gt;&lt;/script&gt;'>${esc(d.fareharborCalendarScript || "")}</textarea><div class="aff-warn" hidden></div><div class="hint">Paste the "calendar_script" cell from the FareHarbor export — renders the real booking calendar on the live page.</div></div>
+          <div class="form-field"><label>FareHarbor calendar script</label><textarea name="fareharborCalendarScript" style="min-height:80px;font-family:monospace;font-size:12px;" data-aff="fareharbor-script" placeholder='&lt;script src="https://fareharbor.com/embeds/script/calendar/..."&gt;&lt;/script&gt;'>${esc(d.fareharborCalendarScript || "")}</textarea><div class="aff-warn" hidden></div><div class="hint">Paste the "calendar_script" cell from the FareHarbor export — renders the real booking calendar on the live page.</div></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>TripAdvisor Affiliate URL</label><input type="text" name="tripadvisorUrl" value="${esc((bl.tripadvisor && bl.tripadvisor.url) || "")}" placeholder="https://..."></div>
+          <div class="form-field"><label>TripAdvisor affiliate URL</label><input type="text" name="tripadvisorUrl" value="${esc((bl.tripadvisor && bl.tripadvisor.url) || "")}" placeholder="https://..."></div>
           <div class="form-field">
             <label><input type="checkbox" name="showTripadvisor" value="1" ${bl.tripadvisor && bl.tripadvisor.show ? "checked" : ""}> Show TripAdvisor button</label>
           </div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>GetYourGuide Affiliate URL</label><input type="text" name="getyourguideUrl" data-aff="getyourguide" value="${esc((bl.getyourguide && bl.getyourguide.url) || "")}" placeholder="https://..."><div class="aff-warn" hidden></div></div>
+          <div class="form-field"><label>GetYourGuide affiliate URL</label><input type="text" name="getyourguideUrl" data-aff="getyourguide" value="${esc((bl.getyourguide && bl.getyourguide.url) || "")}" placeholder="https://..."><div class="aff-warn" hidden></div></div>
           <div class="form-field">
             <label><input type="checkbox" name="showGetyourguide" value="1" ${bl.getyourguide && bl.getyourguide.show ? "checked" : ""}> Show GetYourGuide button</label>
           </div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Viator Affiliate URL</label><input type="text" name="viatorUrl" data-aff="viator" value="${esc((bl.viator && bl.viator.url) || "")}" placeholder="https://..."><div class="aff-warn" hidden></div></div>
+          <div class="form-field"><label>Viator affiliate URL</label><input type="text" name="viatorUrl" data-aff="viator" value="${esc((bl.viator && bl.viator.url) || "")}" placeholder="https://..."><div class="aff-warn" hidden></div></div>
           <div class="form-field">
             <label><input type="checkbox" name="showViator" value="1" ${bl.viator && bl.viator.show ? "checked" : ""}> Show Viator button</label>
           </div>
@@ -290,7 +290,7 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
           <div class="form-field"><label>Highlights (one per line)</label><textarea name="highlights">${esc((d.highlights || []).join("\n"))}</textarea></div>
         </div>
         <div class="form-row full">
-          <div class="form-field"><label>Full Description</label><textarea name="fullDescription" style="min-height:140px;">${esc(d.fullDescription || "")}</textarea></div>
+          <div class="form-field"><label>Full description</label><textarea name="fullDescription" style="min-height:140px;">${esc(d.fullDescription || "")}</textarea></div>
         </div>
       </div>
 
@@ -313,22 +313,22 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
       })}
 
       <div class="form-card">
-        <h2>Our Verdict</h2>
+        <h2>Our verdict</h2>
         <div class="form-row full">
-          <div class="form-field"><label>Verdict Headline</label><input type="text" name="verdictHeadline" value="${esc(v.headline || "")}"></div>
+          <div class="form-field"><label>Verdict headline</label><input type="text" name="verdictHeadline" value="${esc(v.headline || "")}"></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Good For (one per line)</label><textarea name="verdictGoodFor">${esc((v.goodFor || []).join("\n"))}</textarea></div>
-          <div class="form-field"><label>Worth Knowing (one per line)</label><textarea name="verdictWorthKnowing">${esc((v.worthKnowing || []).join("\n"))}</textarea></div>
+          <div class="form-field"><label>Good for (one per line)</label><textarea name="verdictGoodFor">${esc((v.goodFor || []).join("\n"))}</textarea></div>
+          <div class="form-field"><label>Worth knowing (one per line)</label><textarea name="verdictWorthKnowing">${esc((v.worthKnowing || []).join("\n"))}</textarea></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Closing Note</label><input type="text" name="verdictClosingNote" value="${esc(v.closingNote || "")}"></div>
-          <div class="form-field"><label>Reviewed-By Date</label><input type="date" name="verdictReviewedByDate" value="${esc(v.reviewedByDate || "")}"></div>
+          <div class="form-field"><label>Closing note</label><input type="text" name="verdictClosingNote" value="${esc(v.closingNote || "")}"></div>
+          <div class="form-field"><label>Reviewed-by date</label><input type="date" name="verdictReviewedByDate" value="${esc(v.reviewedByDate || "")}"></div>
         </div>
       </div>
 
       <div class="form-card">
-        <h2>Ratings by Platform</h2>
+        <h2>Ratings by platform</h2>
         <p class="hint" style="margin:-8px 0 16px;">Tick a platform to show its card in the "Review" tab of the live page, then enter that platform's star rating (0–5) and review count. The overall rating and total review count at the top of the page are calculated automatically from the ticked platforms (weighted by review count).</p>
         ${RATING_PLATFORMS.map((p) => {
           const r = (d.ratingsBySource || {})[p.key] || {};
@@ -344,12 +344,12 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
       </div>
 
       <div class="form-card">
-        <h2>Google Maps Snapshot</h2>
+        <h2>Google Maps snapshot</h2>
         <div class="form-row full">
           <div class="form-field"><label>Summary (your own paraphrase — never a verbatim quote)</label><textarea name="googleSummary">${esc(gs.summaryText || "")}</textarea></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Last Checked Date</label><input type="date" name="googleLastChecked" value="${esc(gs.lastCheckedDate || "")}"></div>
+          <div class="form-field"><label>Last checked date</label><input type="date" name="googleLastChecked" value="${esc(gs.lastCheckedDate || "")}"></div>
         </div>
       </div>
       </div>
@@ -377,7 +377,7 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Create Tour"}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : "Create tour"}</button>
         <a href="/admin/tours" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
@@ -480,8 +480,7 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
         });
         document.querySelectorAll('.tour-tab-btn').forEach(function (btn) {
           var active = btn.getAttribute('data-tab') === tab;
-          btn.style.background = active ? 'var(--color-primary, #c1440e)' : '';
-          btn.style.color = active ? '#fff' : '';
+          btn.classList.toggle('is-active', active);
         });
       }
     </script>
@@ -499,7 +498,7 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
             <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp" multiple>
           </div>
           <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Upload</button>
-          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('tour', '${tour.id}')">Browse Existing Images</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('tour', '${tour.id}')">Browse existing images</button>
         </form>
       `
       }
@@ -609,7 +608,7 @@ function pageContentPanelHtml(content) {
       </div>
 
       <div class="form-card">
-        <h2>Review tab — "What the Reviews Say"</h2>
+        <h2>Review tab — "What the reviews say"</h2>
         ${ta("c_methodology", "Methodology", "How many reviews were read, on which platforms, when. Be honest if only star counts were available.", 2)}
         ${ta("c_ratings", "Public ratings by platform", "One per line: <code>Platform | rating | review count | checked (Month YYYY)</code> — e.g. <code>TripAdvisor | 4.8 | 312 | October 2026</code>.", 4)}
         ${ta("c_praise", "What reviewers praise (themes)", "Blocks separated by a blank line. Line 1: <code>Theme title — 4 of 11 reviews we read</code>. Then summary sentence(s). Optional example line starting with <code>— Platform, 5★, Month YYYY: paraphrase</code>.", 10)}
@@ -618,7 +617,7 @@ function pageContentPanelHtml(content) {
       </div>
 
       <div class="form-card">
-        <h2>Our Verdict tab</h2>
+        <h2>Our verdict tab</h2>
         <p class="hint" style="margin:-8px 0 16px;">When "Verdict intro" or "Book if" is filled in, this replaces the older Verdict fields from tab 2.</p>
         ${ta("c_verdictIntro", "Verdict intro", "1–2 short paragraphs: who it's for, main caveat.", 4)}
         <div class="form-row">
@@ -724,7 +723,7 @@ async function newTourForm(req, res, user) {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(
     layout({
-      title: "New Tour",
+      title: "New tour",
       activeNav: "tours",
       user,
       body: renderTourForm({ formAction: "/admin/tours/new", isEdit: false }),
@@ -738,7 +737,7 @@ async function createTour(req, res, user) {
     body = await readFormBody(req);
   } catch (err) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "New Tour", activeNav: "tours", user, body: renderTourForm({ formAction: "/admin/tours/new", isEdit: false, errors: ["Malformed request."] }) }));
+    res.end(layout({ title: "New tour", activeNav: "tours", user, body: renderTourForm({ formAction: "/admin/tours/new", isEdit: false, errors: ["Malformed request."] }) }));
     return;
   }
 
@@ -753,7 +752,7 @@ async function createTour(req, res, user) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "New Tour",
+        title: "New tour",
         activeNav: "tours",
         user,
         body: renderTourForm({
@@ -790,7 +789,7 @@ async function createTour(req, res, user) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "New Tour",
+        title: "New tour",
         activeNav: "tours",
         user,
         body: renderTourForm({ tour: { slug, status, island, price_from: priceFrom, data }, errors: dbErrors, formAction: "/admin/tours/new", isEdit: false }),
@@ -820,11 +819,11 @@ async function editTourForm(req, res, user, id) {
   const tour = result.rows[0];
   if (!tour) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "tours", user, body: `<div class="alert alert-error">Tour not found.</div><a href="/admin/tours" class="btn btn-secondary">Back to Tours</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "tours", user, body: `<div class="alert alert-error">Tour not found.</div><a href="/admin/tours" class="btn btn-secondary">Back to tours</a>` }));
     return;
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "Edit Tour", activeNav: "tours", user, body: renderTourForm({ tour, formAction: `/admin/tours/${id}/edit`, isEdit: true }) }));
+  res.end(layout({ title: "Edit tour", activeNav: "tours", user, body: renderTourForm({ tour, formAction: `/admin/tours/${id}/edit`, isEdit: true }) }));
 }
 
 async function updateTour(req, res, user, id) {
@@ -850,7 +849,7 @@ async function updateTour(req, res, user, id) {
   }
   if (!existing) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "tours", user, body: `<div class="alert alert-error">Tour not found.</div><a href="/admin/tours" class="btn btn-secondary">Back to Tours</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "tours", user, body: `<div class="alert alert-error">Tour not found.</div><a href="/admin/tours" class="btn btn-secondary">Back to tours</a>` }));
     return;
   }
 
@@ -870,7 +869,7 @@ async function updateTour(req, res, user, id) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "Edit Tour",
+        title: "Edit tour",
         activeNav: "tours",
         user,
         body: renderTourForm({ tour: { id, slug, status, island, price_from: priceFrom, data }, errors, formAction: `/admin/tours/${id}/edit`, isEdit: true }),
@@ -904,7 +903,7 @@ async function updateTour(req, res, user, id) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "Edit Tour",
+        title: "Edit tour",
         activeNav: "tours",
         user,
         body: renderTourForm({ tour: { id, slug, status, island, price_from: priceFrom, data }, errors: dbErrors, formAction: `/admin/tours/${id}/edit`, isEdit: true }),
@@ -1194,7 +1193,7 @@ async function exportToursCsv(req, res, user) {
 
 function renderImportForm({ report = null, backfillReport = null } = {}) {
   return `
-    <h1 class="page-title">Import Tours (Price, Ratings, Location &amp; Booking Links)</h1>
+    <h1 class="page-title">Import tours (Price, ratings, location &amp; booking links)</h1>
     <p class="page-sub">Bulk-update real prices, ratings and map coordinates without touching code. Matches rows to tours by <strong>FareHarbor Item ID</strong> — never renames a tour or changes its Published/Draft status.</p>
 
     <div class="form-card">
@@ -1202,18 +1201,18 @@ function renderImportForm({ report = null, backfillReport = null } = {}) {
       <p style="margin-bottom:12px;color:var(--color-text-muted);">Since Import now matches by FareHarbor Item ID instead of slug, run this once so your existing tours have that field filled in (copied from the item_id already stored on their first variant). Safe to run more than once — it only fills in tours that don't have a FareHarbor Item ID yet.</p>
       ${backfillReport ? `<div class="alert alert-success">${esc(backfillReport)}</div>` : ""}
       <form method="POST" action="/admin/tours/backfill-fareharbor-ids">
-        <button type="submit" class="btn btn-secondary">Backfill FareHarbor IDs Now</button>
+        <button type="submit" class="btn btn-secondary">Backfill FareHarbor IDs now</button>
       </form>
     </div>
 
     <div class="form-card">
-      <h2>Step 1 — Export the current data</h2>
+      <h2>Step 1 — export the current data</h2>
       <p style="margin-bottom:12px;">Download every tour's current values as a spreadsheet, fill in real numbers in Excel/Google Sheets, then come back and upload it below. Leave a cell blank to keep that tour's current value unchanged.</p>
-      <a href="/admin/tours/export" class="btn btn-secondary">Download Current Data (CSV)</a>
+      <a href="/admin/tours/export" class="btn btn-secondary">Download current data (CSV)</a>
     </div>
 
     <div class="form-card">
-      <h2>Step 2 — Upload your edited file</h2>
+      <h2>Step 2 — upload your edited file</h2>
       <p style="margin-bottom:12px;color:var(--color-text-muted);">Also accepts a raw FareHarbor partner export directly (the file with an "item_id" column) — it's auto-detected and matched by FareHarbor item ID instead of slug, to fill in real map coordinates.</p>
       ${report ? `
         <div class="alert ${report.errors.length ? "alert-error" : "alert-success"}">
@@ -1240,7 +1239,7 @@ function renderImportForm({ report = null, backfillReport = null } = {}) {
     </div>
 
     <p style="margin:12px 0;">Need to load a whole tour page (content, packages, FAQ…)? Use <a href="/admin/tours/import-json">Import JSON</a>.</p>
-    <a href="/admin/tours" class="btn btn-secondary">← Back to Tours</a>
+    <a href="/admin/tours" class="btn btn-secondary">← Back to tours</a>
   `;
 }
 

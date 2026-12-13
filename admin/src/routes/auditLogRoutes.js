@@ -48,7 +48,7 @@ async function showAuditLog(req, res, user, urlObj) {
     : `<tr><td colspan="6" style="text-align:center;color:var(--color-text-muted);padding:24px;">No audit log entries${targetType ? ` for "${esc(targetType)}"` : ""} yet.</td></tr>`;
 
   const body = `
-    <h1 class="page-title">Audit Log</h1>
+    <h1 class="page-title">Audit log</h1>
     <p class="page-sub">Records who created, updated, or deleted Tours, Posts, Users, and Settings. ${total} total entr${total === 1 ? "y" : "ies"}.</p>
     ${loadError ? `<div class="alert alert-error">Database error: ${esc(loadError)}</div>` : ""}
 

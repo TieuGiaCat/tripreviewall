@@ -71,7 +71,7 @@ async function listUsers(req, res, user) {
 
     <div class="toolbar">
       <div></div>
-      <a href="/admin/users/new" class="btn btn-primary">+ New User</a>
+      <a href="/admin/users/new" class="btn btn-primary">New user</a>
     </div>
 
     <table class="data-table">
@@ -92,7 +92,7 @@ function renderUserForm({ target = {}, errors = [], formAction, isEdit }) {
   const roleOptions = ROLES.map((r) => `<option value="${r}" ${target.role === r ? "selected" : ""}>${r === "admin" ? "Admin (full access, incl. Users)" : "Editor (everything except Users)"}</option>`).join("");
 
   return `
-    <h1 class="page-title">${isEdit ? "Edit User" : "New User"}</h1>
+    <h1 class="page-title">${isEdit ? "Edit user" : "New user"}</h1>
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
 
     <form method="POST" action="${formAction}">
@@ -121,7 +121,7 @@ function renderUserForm({ target = {}, errors = [], formAction, isEdit }) {
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Create User"}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : "Create user"}</button>
         <a href="/admin/users" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
@@ -134,7 +134,7 @@ function renderUserForm({ target = {}, errors = [], formAction, isEdit }) {
 async function newUserForm(req, res, user) {
   if (!requireAdminRole(user, res)) return;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "New User", activeNav: "users", user, body: renderUserForm({ formAction: "/admin/users/new", isEdit: false }) }));
+  res.end(layout({ title: "New user", activeNav: "users", user, body: renderUserForm({ formAction: "/admin/users/new", isEdit: false }) }));
 }
 
 async function createUser(req, res, user) {
@@ -158,7 +158,7 @@ async function createUser(req, res, user) {
 
   if (errors.length) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "New User", activeNav: "users", user, body: renderUserForm({ target: { email, role, data: { name: body.name } }, errors, formAction: "/admin/users/new", isEdit: false }) }));
+    res.end(layout({ title: "New user", activeNav: "users", user, body: renderUserForm({ target: { email, role, data: { name: body.name } }, errors, formAction: "/admin/users/new", isEdit: false }) }));
     return;
   }
 
@@ -171,7 +171,7 @@ async function createUser(req, res, user) {
     console.error("[users] create failed:", err.message);
     const dbErrors = err.code === "23505" ? ["An account with this email already exists."] : [`Database error: ${err.message}`];
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "New User", activeNav: "users", user, body: renderUserForm({ target: { email, role, data: { name: body.name } }, errors: dbErrors, formAction: "/admin/users/new", isEdit: false }) }));
+    res.end(layout({ title: "New user", activeNav: "users", user, body: renderUserForm({ target: { email, role, data: { name: body.name } }, errors: dbErrors, formAction: "/admin/users/new", isEdit: false }) }));
     return;
   }
 
@@ -198,11 +198,11 @@ async function editUserForm(req, res, user, id) {
   const target = result.rows[0];
   if (!target) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "users", user, body: `<div class="alert alert-error">User not found.</div><a href="/admin/users" class="btn btn-secondary">Back to Users</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "users", user, body: `<div class="alert alert-error">User not found.</div><a href="/admin/users" class="btn btn-secondary">Back to users</a>` }));
     return;
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "Edit User", activeNav: "users", user, body: renderUserForm({ target, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
+  res.end(layout({ title: "Edit user", activeNav: "users", user, body: renderUserForm({ target, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
 }
 
 async function updateUser(req, res, user, id) {
@@ -254,7 +254,7 @@ async function updateUser(req, res, user, id) {
 
   if (errors.length) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Edit User", activeNav: "users", user, body: renderUserForm({ target: { ...existing, email, role, status, data: { name: body.name } }, errors, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
+    res.end(layout({ title: "Edit user", activeNav: "users", user, body: renderUserForm({ target: { ...existing, email, role, status, data: { name: body.name } }, errors, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
     return;
   }
 
@@ -276,7 +276,7 @@ async function updateUser(req, res, user, id) {
     console.error("[users] update failed:", err.message);
     const dbErrors = err.code === "23505" ? ["Another account already uses this email."] : [`Database error: ${err.message}`];
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Edit User", activeNav: "users", user, body: renderUserForm({ target: { ...existing, email, role, status, data: { name: body.name } }, errors: dbErrors, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
+    res.end(layout({ title: "Edit user", activeNav: "users", user, body: renderUserForm({ target: { ...existing, email, role, status, data: { name: body.name } }, errors: dbErrors, formAction: `/admin/users/${id}/edit`, isEdit: true }) }));
     return;
   }
 
@@ -306,7 +306,7 @@ async function deleteUser(req, res, user, id) {
 
   if (id === user.userId) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">You can't delete your own account while signed in as it.</div><a href="/admin/users" class="btn btn-secondary">Back to Users</a>` }));
+    res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">You can't delete your own account while signed in as it.</div><a href="/admin/users" class="btn btn-secondary">Back to users</a>` }));
     return;
   }
 
@@ -316,7 +316,7 @@ async function deleteUser(req, res, user, id) {
       const countResult = await query(`SELECT count(*)::int AS n FROM admin_users WHERE role = 'admin' AND status = 'active' AND id != $1`, [id]);
       if (countResult.rows[0].n === 0) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">Can't delete the last active Admin account.</div><a href="/admin/users" class="btn btn-secondary">Back to Users</a>` }));
+        res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">Can't delete the last active Admin account.</div><a href="/admin/users" class="btn btn-secondary">Back to users</a>` }));
         return;
       }
     }
@@ -329,7 +329,7 @@ async function deleteUser(req, res, user, id) {
       ? "This user still owns content in the database. Run \"npm run migrate\" on the server once (it lets their tours/posts stay with no owner), then try again — or disable the account instead."
       : `Could not delete this user: ${err.message}`;
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">${esc(msg)}</div><a href="/admin/users" class="btn btn-secondary">Back to Users</a>` }));
+    res.end(layout({ title: "Error", activeNav: "users", user, body: `<div class="alert alert-error">${esc(msg)}</div><a href="/admin/users" class="btn btn-secondary">Back to users</a>` }));
     return;
   }
   res.writeHead(302, { Location: "/admin/users" });

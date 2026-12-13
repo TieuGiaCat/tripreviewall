@@ -72,13 +72,13 @@ function createTaxonomyRoutes(cfg) {
     ${warn ? `<div class="alert alert-error">⚠ Saved, but the public page wasn't fully updated: ${esc(warn)}</div>` : ""}
 
     <div class="toolbar">
-      <a href="/admin/posts" class="btn btn-secondary">← Back to Blog Posts</a>
+      <a href="/admin/posts" class="btn btn-secondary">← Back to blog posts</a>
       ${cfg.otherLink ? `<a href="${cfg.otherLink.href}" class="btn btn-secondary">${cfg.otherLink.label}</a>` : ""}
       <a href="${base}/new" class="btn btn-primary">+ New ${singular}</a>
     </div>
 
     <table class="data-table">
-      <thead><tr><th>Name</th><th>Status</th><th>Used By</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Name</th><th>Status</th><th>Used by</th><th>Actions</th></tr></thead>
       <tbody>${tableRows || `<tr><td colspan="4" style="text-align:center;color:var(--color-text-muted);padding:32px;">No ${plural.toLowerCase()} yet.</td></tr>`}</tbody>
     </table>
   `;
@@ -103,7 +103,7 @@ function createTaxonomyRoutes(cfg) {
         </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : `Create ${singular}`}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : `Create ${singular}`}</button>
         <a href="${base}" class="btn btn-secondary">Cancel</a>
       </div>
     </form>`;

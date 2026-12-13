@@ -46,7 +46,7 @@ async function listAuthors(req, res, user) {
 
     <div class="toolbar">
       <div></div>
-      <a href="/admin/authors/new" class="btn btn-primary">+ New Author</a>
+      <a href="/admin/authors/new" class="btn btn-primary">New author</a>
     </div>
 
     <table class="data-table">
@@ -66,7 +66,7 @@ function renderAuthorForm({ author = {}, errors = [], formAction, isEdit }) {
   const d = author.data || {};
 
   return `
-    <h1 class="page-title">${isEdit ? "Edit Author" : "New Author"}</h1>
+    <h1 class="page-title">${isEdit ? "Edit author" : "New author"}</h1>
     <p class="page-sub">${isEdit ? esc(author.slug) : "The experience statement is the whole point of this profile — vague \u201Ctravel enthusiast\u201D copy defeats the purpose. Be concrete: number of tours taken, years covering Hawaii, etc."}</p>
 
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
@@ -79,7 +79,7 @@ function renderAuthorForm({ author = {}, errors = [], formAction, isEdit }) {
           <div class="form-field"><label>Slug</label><input type="text" name="slug" value="${esc(author.slug || "")}"><div class="hint">Leave blank on create to auto-generate from the name.</div></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Role Title</label><input type="text" name="roleTitle" value="${esc(d.roleTitle || "")}" placeholder="e.g. Hawaii Tours Editor"></div>
+          <div class="form-field"><label>Role title</label><input type="text" name="roleTitle" value="${esc(d.roleTitle || "")}" placeholder="e.g. Hawaii Tours Editor"></div>
           <div class="form-field"><label>Status</label>
             <select name="status">
               <option value="active" ${author.status !== "inactive" ? "selected" : ""}>Active</option>
@@ -99,13 +99,13 @@ function renderAuthorForm({ author = {}, errors = [], formAction, isEdit }) {
           </div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Stats Line (optional)</label><input type="text" name="statsLine" value="${esc(d.statsLine || "")}" placeholder="e.g. 34 guides written · 12 islands covered"></div>
-          <div class="form-field"><label>Profile Link (optional)</label><input type="text" name="profileLink" value="${esc(d.profileLink || "")}" placeholder="https://..."></div>
+          <div class="form-field"><label>Stats line (optional)</label><input type="text" name="statsLine" value="${esc(d.statsLine || "")}" placeholder="e.g. 34 guides written · 12 islands covered"></div>
+          <div class="form-field"><label>Profile link (optional)</label><input type="text" name="profileLink" value="${esc(d.profileLink || "")}" placeholder="https://..."></div>
         </div>
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Create Author"}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : "Create author"}</button>
         <a href="/admin/authors" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
@@ -123,7 +123,7 @@ function renderAuthorForm({ author = {}, errors = [], formAction, isEdit }) {
             <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp">
           </div>
           <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Upload</button>
-          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('author', '${author.id}')">Browse Existing Images</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('author', '${author.id}')">Browse existing images</button>
         </form>
       `
       }
@@ -149,7 +149,7 @@ function bodyToAuthorData(body, existingData = {}) {
    ============================================================ */
 async function newAuthorForm(req, res, user) {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "New Author", activeNav: "authors", user, body: renderAuthorForm({ formAction: "/admin/authors/new", isEdit: false }) }));
+  res.end(layout({ title: "New author", activeNav: "authors", user, body: renderAuthorForm({ formAction: "/admin/authors/new", isEdit: false }) }));
 }
 
 async function createAuthor(req, res, user) {
@@ -158,7 +158,7 @@ async function createAuthor(req, res, user) {
     body = await readFormBody(req);
   } catch (err) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "New Author", activeNav: "authors", user, body: renderAuthorForm({ formAction: "/admin/authors/new", isEdit: false, errors: ["Malformed request."] }) }));
+    res.end(layout({ title: "New author", activeNav: "authors", user, body: renderAuthorForm({ formAction: "/admin/authors/new", isEdit: false, errors: ["Malformed request."] }) }));
     return;
   }
 
@@ -175,7 +175,7 @@ async function createAuthor(req, res, user) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "New Author",
+        title: "New author",
         activeNav: "authors",
         user,
         body: renderAuthorForm({ author: { slug, status, data }, errors, formAction: "/admin/authors/new", isEdit: false }),
@@ -193,7 +193,7 @@ async function createAuthor(req, res, user) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "New Author",
+        title: "New author",
         activeNav: "authors",
         user,
         body: renderAuthorForm({ author: { slug, status, data }, errors: dbErrors, formAction: "/admin/authors/new", isEdit: false }),
@@ -221,11 +221,11 @@ async function editAuthorForm(req, res, user, id) {
   const author = result.rows[0];
   if (!author) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "authors", user, body: `<div class="alert alert-error">Author not found.</div><a href="/admin/authors" class="btn btn-secondary">Back to Authors</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "authors", user, body: `<div class="alert alert-error">Author not found.</div><a href="/admin/authors" class="btn btn-secondary">Back to authors</a>` }));
     return;
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "Edit Author", activeNav: "authors", user, body: renderAuthorForm({ author, formAction: `/admin/authors/${id}/edit`, isEdit: true }) }));
+  res.end(layout({ title: "Edit author", activeNav: "authors", user, body: renderAuthorForm({ author, formAction: `/admin/authors/${id}/edit`, isEdit: true }) }));
 }
 
 async function updateAuthor(req, res, user, id) {
@@ -249,7 +249,7 @@ async function updateAuthor(req, res, user, id) {
   }
   if (!existing) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "authors", user, body: `<div class="alert alert-error">Author not found.</div><a href="/admin/authors" class="btn btn-secondary">Back to Authors</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "authors", user, body: `<div class="alert alert-error">Author not found.</div><a href="/admin/authors" class="btn btn-secondary">Back to authors</a>` }));
     return;
   }
 
@@ -266,7 +266,7 @@ async function updateAuthor(req, res, user, id) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "Edit Author",
+        title: "Edit author",
         activeNav: "authors",
         user,
         body: renderAuthorForm({ author: { id, slug, status, data }, errors, formAction: `/admin/authors/${id}/edit`, isEdit: true }),
@@ -284,7 +284,7 @@ async function updateAuthor(req, res, user, id) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
     res.end(
       layout({
-        title: "Edit Author",
+        title: "Edit author",
         activeNav: "authors",
         user,
         body: renderAuthorForm({ author: { id, slug, status, data }, errors: dbErrors, formAction: `/admin/authors/${id}/edit`, isEdit: true }),

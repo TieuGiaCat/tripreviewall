@@ -116,30 +116,30 @@ async function showAnalytics(req, res, user) {
     ${dbError ? `<div class="alert alert-error">Database error: ${esc(dbError)}. Run <code>npm run migrate</code> if the "click_logs" table doesn't exist yet.</div>` : ""}
 
     <div class="stat-grid">
-      <div class="stat-card"><div class="stat-number">${totalAllTime}</div><div class="stat-label">Total Clicks (all time)</div></div>
-      <div class="stat-card"><div class="stat-number">${total30d}</div><div class="stat-label">Last 30 Days</div></div>
-      <div class="stat-card"><div class="stat-number">${total7d}</div><div class="stat-label">Last 7 Days</div></div>
+      <div class="stat-card"><div class="stat-number">${totalAllTime}</div><div class="stat-label">Total clicks (all time)</div></div>
+      <div class="stat-card"><div class="stat-number">${total30d}</div><div class="stat-label">Last 30 days</div></div>
+      <div class="stat-card"><div class="stat-number">${total7d}</div><div class="stat-label">Last 7 days</div></div>
     </div>
 
     <div class="form-card">
-      <h2>Clicks by Platform</h2>
+      <h2>Clicks by platform</h2>
       <table class="data-table">
-        <thead><tr><th>Platform</th><th>All Time</th><th>Last 30 Days</th></tr></thead>
+        <thead><tr><th>Platform</th><th>All time</th><th>Last 30 days</th></tr></thead>
         <tbody>${platformRows || `<tr><td colspan="3" style="text-align:center;color:var(--color-text-muted);padding:32px;">No clicks recorded yet.</td></tr>`}</tbody>
       </table>
     </div>
 
     ${hasQuality ? `<div class="form-card">
-      <h2>Clicks by Source</h2>
+      <h2>Clicks by source</h2>
       <table class="data-table">
-        <thead><tr><th>Where the button was</th><th>All Time</th><th>Last 30 Days</th></tr></thead>
+        <thead><tr><th>Where the button was</th><th>All time</th><th>Last 30 days</th></tr></thead>
         <tbody>${sourceRows || `<tr><td colspan="3" style="text-align:center;color:var(--color-text-muted);padding:32px;">No clicks recorded yet.</td></tr>`}</tbody>
       </table>
       <p class="hint">Landing-page clicks are counted separately only from December 2026; before that they were counted as tour-page clicks.</p>
     </div>` : ""}
 
     <div class="form-card">
-      <h2>Top 20 Tours by Clicks</h2>
+      <h2>Top 20 tours by clicks</h2>
       <table class="data-table">
         <thead><tr><th>Tour</th><th>Clicks</th><th>From landing page</th></tr></thead>
         <tbody>${tourRows || `<tr><td colspan="3" style="text-align:center;color:var(--color-text-muted);padding:32px;">No clicks recorded yet.</td></tr>`}</tbody>
@@ -147,10 +147,10 @@ async function showAnalytics(req, res, user) {
     </div>
 
     <div class="form-card">
-      <h2>Top 20 Articles by Affiliate-Link Clicks</h2>
+      <h2>Top 20 articles by affiliate-link clicks</h2>
       <p class="hint">Booking links pasted inside an article's text (FareHarbor, GetYourGuide, Viator, TripAdvisor).</p>
       <table class="data-table">
-        <thead><tr><th>Article</th><th>All Time</th><th>Last 30 Days</th></tr></thead>
+        <thead><tr><th>Article</th><th>All time</th><th>Last 30 days</th></tr></thead>
         <tbody>${postRows || `<tr><td colspan="3" style="text-align:center;color:var(--color-text-muted);padding:32px;">No article clicks recorded yet.</td></tr>`}</tbody>
       </table>
     </div>
@@ -159,7 +159,7 @@ async function showAnalytics(req, res, user) {
       <h2>Filtered out (not counted)</h2>
       <p class="hint">Clicks that were stored but left out of the numbers above. Clicks from before December 2026 have no visitor data, so they were cleaned up by timing alone.</p>
       <table class="data-table">
-        <thead><tr><th>Reason</th><th>All Time</th><th>Last 30 Days</th></tr></thead>
+        <thead><tr><th>Reason</th><th>All time</th><th>Last 30 days</th></tr></thead>
         <tbody>${flaggedRows || `<tr><td colspan="3" style="text-align:center;color:var(--color-text-muted);padding:32px;">Nothing filtered out yet.</td></tr>`}</tbody>
       </table>
     </div>` : ""}

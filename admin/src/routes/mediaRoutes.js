@@ -175,7 +175,7 @@ async function listMedia(req, res, user, urlObj) {
   }
 
   const body = `
-    <h1 class="page-title">Media Library</h1>
+    <h1 class="page-title">Media library</h1>
     <p class="page-sub">
       ${files.length} image${files.length === 1 ? "" : "s"} match this filter — showing ${shown.length ? (page - 1) * PAGE_SIZE + 1 : 0}–${(page - 1) * PAGE_SIZE + shown.length},
       ${totalKB >= 1024 ? (totalKB / 1024).toFixed(1) + " MB" : totalKB + " KB"} total.
@@ -214,7 +214,7 @@ async function listMedia(req, res, user, urlObj) {
           <div class="form-field"><label>Image URL</label><input type="url" name="imageUrl" placeholder="https://..." required></div>
           <div class="form-field"><label>Name</label><input type="text" name="imageName" placeholder="e.g. Kaneohe Bay Kayaking" required></div>
         </div>
-        <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Fetch &amp; Save as WebP</button>
+        <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Fetch &amp; save as WebP</button>
       </form>
     </div>
 
@@ -276,7 +276,7 @@ async function deleteMediaFile(req, res, user) {
           title: "Media Library",
           activeNav: "media",
           user,
-          body: `<div class="alert alert-error">This file is now referenced somewhere — refusing to delete it. Refresh the Media Library to see its current status.</div><a href="/admin/media" class="btn btn-secondary">Back to Media Library</a>`,
+          body: `<div class="alert alert-error">This file is now referenced somewhere — refusing to delete it. Refresh the Media Library to see its current status.</div><a href="/admin/media" class="btn btn-secondary">Back to media library</a>`,
         })
       );
       return;
@@ -288,7 +288,7 @@ async function deleteMediaFile(req, res, user) {
         title: "Media Library",
         activeNav: "media",
         user,
-        body: `<div class="alert alert-error">Could not verify this file is unused (database error: ${esc(err.message)}) — refusing to delete.</div><a href="/admin/media" class="btn btn-secondary">Back to Media Library</a>`,
+        body: `<div class="alert alert-error">Could not verify this file is unused (database error: ${esc(err.message)}) — refusing to delete.</div><a href="/admin/media" class="btn btn-secondary">Back to media library</a>`,
       })
     );
     return;
