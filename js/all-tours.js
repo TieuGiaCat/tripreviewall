@@ -134,7 +134,7 @@ function renderPagination(totalPages) {
   if (!el) return;
   if (totalPages <= 1) { el.innerHTML = ""; return; }
   let html = `<button type="button" class="page-btn" ${atState.page === 1 ? "disabled" : ""} data-page="${atState.page - 1}" aria-label="Previous page">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
   </button>`;
   const windowSize = 2;
   for (let p = 1; p <= totalPages; p++) {
@@ -145,7 +145,7 @@ function renderPagination(totalPages) {
     }
   }
   html += `<button type="button" class="page-btn" ${atState.page === totalPages ? "disabled" : ""} data-page="${atState.page + 1}" aria-label="Next page">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
   </button>`;
   el.innerHTML = html;
   el.querySelectorAll(".page-btn[data-page]").forEach((btn) => {

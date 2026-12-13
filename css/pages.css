@@ -12,7 +12,7 @@
 .prose-updated { font-size: var(--text-meta); color: var(--color-text-muted); margin-bottom: 32px; }
 
 /* ---- Destination pillar page ---- */
-.dest-hero { position: relative; aspect-ratio: 21/9; border-radius: var(--radius-lg); overflow: hidden; margin: 24px 0 32px; display: flex; align-items: flex-end; }
+.dest-hero { position: relative; aspect-ratio: 21/9; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-primary); margin: 24px 0 32px; display: flex; align-items: flex-end; }
 .dest-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,59,79,0.75), rgba(11,59,79,0.05) 60%); }
 .dest-hero-content { position: relative; z-index: 2; padding: 32px; color: var(--color-bg); }
 .dest-hero-content h1 { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-display); margin: 0 0 8px; }

@@ -63,7 +63,7 @@ function parsePageSource(raw) {
 
 function islandCardsHtml() {
   return ISLANDS.map((isl) => `
-        <a class="nf-island" href="/destinations/${esc(isl.slug)}" style="background:${isl.gradient};"><span>${esc(isl.name)}${isl.tagline ? `<small>${esc(isl.tagline)}</small>` : ""}</span></a>`).join("");
+        <a class="nf-island" href="/destinations/${esc(isl.slug)}"><span>${esc(isl.name)}${isl.tagline ? `<small>${esc(isl.tagline)}</small>` : ""}</span></a>`).join("");
 }
 
 /**

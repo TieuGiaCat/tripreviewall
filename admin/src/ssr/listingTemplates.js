@@ -4,7 +4,7 @@ const { tourCardHtml, imgUrl, coverImg, preloadImg, absUrl } = require("./shared
 const { ISLANDS } = require("./islands");
 const { isTourIndexable } = require("../lib/tourIndexing");
 
-const { SITE_URL, CATEGORY_GRADIENTS, DEFAULT_GRADIENT, BLOG_CATEGORIES: DEFAULT_CATEGORY_LIST } = require("../siteConfig");
+const { SITE_URL, BLOG_CATEGORIES: DEFAULT_CATEGORY_LIST } = require("../siteConfig");
 
 
 /* ============================================================
@@ -16,8 +16,8 @@ function toursPageUrl(n) { return n <= 1 ? "/tours" : `/tours/page/${n}`; }
 /** Real <a href> pagination so every tour is reachable by crawlers without JS. */
 function toursPaginationHtml(page, totalPages) {
   if (totalPages <= 1) return "";
-  const arrowL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
-  const arrowR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+  const arrowL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+  const arrowR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
   let html = page > 1 ? `<a class="page-btn" href="${toursPageUrl(page - 1)}" rel="prev" aria-label="Previous page">${arrowL}</a>` : `<span class="page-btn" aria-disabled="true" style="opacity:.4;">${arrowL}</span>`;
   for (let p = 1; p <= totalPages; p++) {
     if (p === 1 || p === totalPages || Math.abs(p - page) <= 2) {
@@ -74,7 +74,7 @@ ${siteHeader()}
       <h1 class="page-h1">All Hawaii Tours${page > 1 ? ` <span style="font-weight:500;color:var(--color-text-muted);font-size:0.6em;">Page ${page}</span>` : ""}</h1>
       <p class="page-subline">${tours.length} tours compared across FareHarbor, TripAdvisor &amp; GetYourGuide — Oahu (${islandCounts.Oahu || 0}), Maui (${islandCounts.Maui || 0}), Kauai (${islandCounts.Kauai || 0}) &amp; Big Island (${islandCounts["Big Island"] || 0}), updated continuously.</p>
       <div class="at-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="text" id="at-search-input" placeholder="Search tours, e.g. 'sunset catamaran Maui'">
       </div>
     </div>
@@ -84,8 +84,8 @@ ${siteHeader()}
       <div class="sort-select-wrap">
         <label for="sort-select">Sort</label>
         <select class="sort-select" id="sort-select">
-          <option value="most-reviewed">Most Reviewed</option>
-          <option value="highest-rated">Highest Rated</option>
+          <option value="most-reviewed">Most reviewed</option>
+          <option value="highest-rated">Highest rated</option>
           <option value="price-low">Price: Low to High</option>
           <option value="price-high">Price: High to Low</option>
         </select>
@@ -94,7 +94,7 @@ ${siteHeader()}
     <h2 class="visually-hidden">Tour list</h2>
     <div class="tour-grid" id="all-tours-grid" data-page="${page}">${firstPage.map((t) => tourCardHtml(t, "", "")).join("")}</div>
     <div class="empty-state" id="empty-state" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <h3>No tours match this search yet.</h3>
       <p>Try a different keyword, or browse the full list.</p>
       <button type="button" class="btn btn-secondary" data-clear-search="at-search-input">Clear search</button>
@@ -124,8 +124,8 @@ function fmtPostDate(d) {
 
 const BLOG_INITIAL_VISIBLE = 9;
 
-const PIN_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
-const TAG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>`;
+const PIN_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+const TAG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>`;
 const ISLAND_NAMES = ["Oahu", "Maui", "Kauai", "Big Island", "Lanai", "Molokai"];
 
 /** Article card. data-* attributes drive the client-side search/filter/sort (js/blog.js). */
@@ -135,7 +135,7 @@ function blogCardHtml(p, prefix, hidden) {
   const search = [p.title, excerpt, p.category, topic, p.author].filter(Boolean).join(" ").toLowerCase();
   return `
     <a href="/blog/${esc(p.slug)}" class="blog-card" data-category="${esc(p.category || "")}" data-topic="${esc(topic)}" data-island="${esc(topic)}" data-date="${esc(new Date(p.updatedAt || p.publishedAt || 0).toISOString())}" data-read="${Number(p.readTime) || 0}" data-title="${esc(p.title)}" data-search="${esc(search)}"${hidden ? " hidden" : ""}>
-      <div class="blog-card-image" style="background:${CATEGORY_GRADIENTS[p.category] || DEFAULT_GRADIENT};">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}${p.category ? `<span class="blog-card-cat-badge">${esc(p.category)}</span>` : ""}</div>
+      <div class="blog-card-image">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}${p.category ? `<span class="blog-card-cat-badge">${esc(p.category)}</span>` : ""}</div>
       <div class="blog-card-body">
         ${topic ? `<div class="blog-card-tags"><span class="blog-card-topic">${ISLAND_NAMES.includes(topic) ? PIN_ICON : TAG_ICON}${esc(topic)}</span></div>` : ""}
         <h3 class="blog-card-title">${esc(p.title)}</h3>
@@ -160,9 +160,9 @@ function renderBlogIndexHtml(posts, pillarPosts = [], categories = null, topics 
   const pillarCards = pillarPosts
     .map((p) => `
       <a class="pillar-card" href="/blog/${esc(p.slug)}">
-        <div class="pillar-card-img" style="background:linear-gradient(135deg,#0B3B4F,#5C8A72);">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 300px, 60vw" })}</div>
+        <div class="pillar-card-img">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 300px, 60vw" })}</div>
         <div class="pillar-card-title">${esc(p.title)}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </div>
       </a>`)
     .join("");
@@ -192,13 +192,13 @@ ${siteHeader()}
   <section class="blog-hero">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Home</a><span class="sep">/</span><span class="current">All Articles</span>
+        <a href="/">Home</a><span class="sep">/</span><span class="current">All articles</span>
       </nav>
-      <p class="blog-hero-eyebrow">Travel Guide <span class="blog-hero-count">${sorted.length} guide${sorted.length === 1 ? "" : "s"}</span></p>
-      <h1 class="page-h1">All Articles</h1>
+      <p class="blog-hero-eyebrow">Hawaii travel guide · <span class="blog-hero-count">${sorted.length} guide${sorted.length === 1 ? "" : "s"}</span></p>
+      <h1 class="page-h1">All articles</h1>
       <p class="page-subline">Straight talk on Hawaii tours — what's actually worth booking, what to skip, and why.</p>
       <div class="at-search blog-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="search" id="blog-search-input" placeholder="Search articles, e.g. 'Na Pali boat tour'" aria-label="Search articles">
       </div>
     </div>
@@ -206,7 +206,7 @@ ${siteHeader()}
 
   <div class="pillar-band" id="pillar-band"${pillarCards ? "" : ' style="display:none;"'} role="region" aria-label="Island and topic guides">
     <div class="container">
-      <div class="pillar-eyebrow">Start Here: Island &amp; Topic Guides</div>
+      <div class="pillar-eyebrow">Start here: island and topic guides</div>
       <div class="pillar-row" id="pillar-row">${pillarCards}</div>
     </div>
   </div>
@@ -242,7 +242,7 @@ ${siteHeader()}
     <h2 class="visually-hidden">Articles</h2>
     <div class="blog-grid blog-grid--listing has-lead" id="blog-grid">${sorted.map((p, i) => blogCardHtml(p, "", i >= BLOG_INITIAL_VISIBLE)).join("")}</div>
     <div class="empty-state" id="blog-empty" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <h3>No articles match these filters yet.</h3>
       <p>Try a different keyword, category or topic — we're adding new guides regularly.</p>
       <button type="button" class="btn btn-secondary" id="blog-clear-filters">Clear all filters</button>
@@ -293,7 +293,7 @@ ${siteHeader()}
       ${ISLANDS.map((isl) => {
         const heroImage = destinationsBySlug[isl.slug] && destinationsBySlug[isl.slug].heroImage;
         return `
-      <a class="dest-card" href="/destinations/${isl.slug}" style="background:${isl.gradient};">
+      <a class="dest-card" href="/destinations/${isl.slug}">
         ${coverImg(heroImage, { sizes: "(min-width: 1024px) 300px, 50vw" })}
         <div class="dest-card-content"><h3 class="dest-card-name">${isl.name}</h3>
         <div class="dest-card-count">${islandCounts[isl.name] || 0} tours tracked</div></div>
@@ -359,7 +359,7 @@ ${siteHeader()}
       ${ISLANDS.map((i) => `<a class="dest-island-tab${i.slug === island.slug ? " active" : ""}" href="/destinations/${i.slug}">${i.name}</a>`).join("")}
     </div>
 
-    <div class="dest-hero" style="background:${island.gradient};">
+    <div class="dest-hero">
       ${coverImg(heroImage, { widths: [800, 1200, 1600], sizes: "(min-width: 1280px) 1200px, 100vw", alt: `${island.name}, Hawaii`, eager: true })}
       <div class="dest-hero-content">
         <h1>${island.name}</h1>

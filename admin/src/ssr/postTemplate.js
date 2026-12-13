@@ -25,9 +25,9 @@ function inlineTourCardHtml(tour) {
   const img = tour.gallery && tour.gallery[0];
   return `
     <div class="inline-tour-card">
-      <div class="inline-tour-img" style="background:linear-gradient(135deg,#5C8A72,#0B3B4F);">${coverImg(img, { widths: [400, 800], sizes: "(min-width: 640px) 200px, 100vw", alt: tour.title })}</div>
+      <div class="inline-tour-img">${coverImg(img, { widths: [400, 800], sizes: "(min-width: 640px) 200px, 100vw", alt: tour.title })}</div>
       <div style="flex:1;">
-        <div class="inline-tour-eyebrow">Featured Tour</div>
+        <div class="inline-tour-eyebrow">Featured tour</div>
         <h3 class="inline-tour-title">${esc(tour.title)}</h3>
         ${ratingText(tour) ? `<div class="inline-tour-rating">${esc(ratingText(tour))}</div>` : ""}
         <div class="inline-tour-diff">${esc(tour.company)} — ${esc(tour.duration)}, ${esc((tour.tourType || "").toLowerCase())}.</div>
@@ -45,14 +45,14 @@ function sidebarTourCardInner(tour) {
   if (!tour) return "";
   const img = tour.gallery && tour.gallery[0];
   return `
-        <div class="sidebar-affiliate-label">Featured Tour</div>
-        <div class="sidebar-affiliate-img" style="background:linear-gradient(135deg,#5C8A72,#0B3B4F);">${coverImg(img, { widths: [400, 800], sizes: "300px", alt: tour.title })}</div>
+        <div class="sidebar-affiliate-label">Featured tour</div>
+        <div class="sidebar-affiliate-img">${coverImg(img, { widths: [400, 800], sizes: "300px", alt: tour.title })}</div>
         <h4 class="sidebar-affiliate-title">${esc(tour.title)}</h4>
         ${ratingText(tour) ? `<div style="font-size:var(--text-meta);">${esc(ratingText(tour))}</div>` : ""}
         <ul class="sidebar-affiliate-bullets">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.duration)}</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.tourType)}</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.island)}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.duration)}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.tourType)}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.island)}</li>
         </ul>
         <div class="sidebar-affiliate-price">${tour.priceFrom != null ? `From $${esc(tour.priceFrom)}/person` : "Price on request"}</div>
         <a href="/tours/${esc(tour.slug)}" class="btn btn-primary btn-full">View tour &amp; reviews</a>
@@ -93,7 +93,7 @@ function relatedArticlesHtml(related) {
   if (related.length === 0) return `<p style="color:var(--color-text-muted);">More articles coming soon.</p>`;
   return related.map((p) => `
     <a href="/blog/${esc(p.slug)}" class="blog-card">
-      <div class="blog-card-image" style="background:linear-gradient(135deg,#0B3B4F,#5C8A72);">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}</div>
+      <div class="blog-card-image">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}</div>
       <div class="blog-card-body">
         <div class="blog-card-cat">${esc(p.category || "")}</div>
         <h3 class="blog-card-title">${esc(p.title)}</h3>
@@ -203,12 +203,12 @@ function renderPostPageHtml(post, relatedTour, relatedPosts, author) {
   const internalLinks = [];
   if (post.island && ["Oahu", "Maui", "Kauai", "Big Island"].includes(post.island)) {
     internalLinks.push(`<a href="/destinations/${post.island.toLowerCase().replace(" ", "-")}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
       More ${esc(post.island)} guides</a>`);
   }
   if (relatedTour) {
     internalLinks.push(`<a href="/tours/${esc(relatedTour.slug)}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
       See tour details & availability</a>`);
   }
 
@@ -258,7 +258,7 @@ ${siteHeader()}
 
     ${post.disclosureText ? `
     <div class="disclosure-banner">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
       <span>${esc(post.disclosureText)}</span>
     </div>` : ""}
 
@@ -300,7 +300,7 @@ ${siteHeader()}
     </div>
 
     <section class="section" style="padding-top:0;">
-      <h2 class="detail-section-title">Read Next</h2>
+      <h2 class="detail-section-title">Read next</h2>
       <div class="blog-grid">${relatedArticlesHtml(relatedPosts)}</div>
     </section>
   </div>

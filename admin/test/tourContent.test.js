@@ -21,7 +21,7 @@ test("overview renders snippet, steps, included/excluded and escapes html", () =
   assert.match(html, /&lt;b&gt;/);
   assert.match(html, /<strong>paddle<\/strong>/);
   assert.match(html, /steps-list/);
-  assert.match(html, /What&#39;s Not Included/);
+  assert.match(html, /What&#39;s not included/);
   assert.strictEqual(tc.overviewHtml(null, {}), "");
 });
 

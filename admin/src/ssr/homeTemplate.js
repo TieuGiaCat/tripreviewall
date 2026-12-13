@@ -4,12 +4,12 @@ const { tourCardHtml, imgUrl, coverImg } = require("./sharedHtml");
 const { ISLANDS } = require("./islands");
 const { ratingSources } = require("../lib/tourRating");
 
-const { SITE_URL, CATEGORY_GRADIENTS, DEFAULT_GRADIENT } = require("../siteConfig");
+const { SITE_URL } = require("../siteConfig");
 
 function blogCardHtml(p) {
   return `
     <a href="/blog/${esc(p.slug)}" class="blog-card">
-      <div class="blog-card-image" style="background:${CATEGORY_GRADIENTS[p.category] || DEFAULT_GRADIENT};">${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}</div>
+      <div class="blog-card-image" >${coverImg(p.featuredImage, { sizes: "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" })}</div>
       <div class="blog-card-body">
         <div class="blog-card-cat">${esc(p.category || "")}</div>
         <h3 class="blog-card-title">${esc(p.title)}</h3>
@@ -33,6 +33,56 @@ function topRated(a, b) {
   return (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || (b.ratingScore || -1) - (a.ratingScore || -1) || a.title.localeCompare(b.title);
 }
 
+/** First count in a theme line: "77 of 156 low-rated reviews, plus 43 mentions…" → "77 of 156 low-rated reviews". */
+function shortCount(c) {
+  return String(c || "").split(/;|,\s/)[0].trim();
+}
+
+/**
+ * The tour shown in the hero as a worked example: one with a real 1–5 star
+ * breakdown and counted praise and complaints, so the page shows what a
+ * review here looks like instead of describing it. Null when none qualifies.
+ */
+function pickLedgerTour(tours) {
+  const ok = tours.filter((t) => {
+    const d = t.ratingDistribution || {};
+    const sum = (d.star1 || 0) + (d.star2 || 0) + (d.star3 || 0) + (d.star4 || 0) + (d.star5 || 0);
+    const r = t.content && t.content.review;
+    return sum > 0 && r && r.praise && r.praise[0] && r.complaints && r.complaints[0];
+  });
+  ok.sort((a, b) => (b.editorsPick ? 1 : 0) - (a.editorsPick ? 1 : 0) || (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0));
+  return ok[0] || null;
+}
+
+function ledgerHtml(t) {
+  const d = t.ratingDistribution;
+  const r = t.content.review;
+  const tone = { 5: "pos", 4: "pos", 3: "neu", 2: "neg", 1: "neg" };
+  const rows = [5, 4, 3, 2, 1].map((n) => {
+    const pct = Math.max(0, Math.round(Number(d["star" + n]) || 0));
+    return `<li><span class="ledger-star">${n}★</span><span class="ledger-bar"><span class="ledger-fill is-${tone[n]}" style="width:${pct}%"></span></span><span class="ledger-pct">${pct}%</span></li>`;
+  }).join("");
+  const score = t.aggregatedRating > 0
+    ? ` · ${Number(t.aggregatedRating).toFixed(1)} from ${Number(t.reviewCountTotal || 0).toLocaleString("en-US")} ratings`
+    : "";
+  const theme = (kind, label, item) => `
+        <div class="ledger-theme is-${kind}">
+          <span class="ledger-theme-label">${label}</span>
+          <strong>${esc(item.title)}</strong>
+          <span class="ledger-theme-count">${esc(shortCount(item.count))}</span>
+        </div>`;
+  return `
+      <aside class="ledger" aria-label="Example from our review of ${esc(t.title)}">
+        <p class="ledger-kicker">From our review of</p>
+        <a class="ledger-title" href="/tours/${esc(t.slug)}">${esc(t.title)}</a>
+        <p class="ledger-meta">${esc(t.island)} · ${esc(t.tourType)}${score}</p>
+        <ul class="ledger-dist" aria-label="Share of reviews by star rating">${rows}</ul>
+        <div class="ledger-themes">${theme("praise", "Most praised", r.praise[0])}${theme("complaint", "Most common complaint", r.complaints[0])}
+        </div>
+        <a class="ledger-link" href="/tours/${esc(t.slug)}">Read the full review <span aria-hidden="true">→</span></a>
+      </aside>`;
+}
+
 function renderHomeHtml(tours, posts, islandCounts, destinationsBySlug = {}) {
   // One tour per operator, so a company-wide review count can't fill the row.
   const seen = new Set();
@@ -42,6 +92,7 @@ function renderHomeHtml(tours, posts, islandCounts, destinationsBySlug = {}) {
   const platforms = platformsInUse(tours);
   const rated = tours.filter((t) => t.aggregatedRating > 0).length;
   const platformList = platforms.length > 4 ? `${platforms.slice(0, 4).join(", ")} and ${platforms.length - 4} more` : platforms.join(", ");
+  const ledger = pickLedgerTour(tours);
   const latestPosts = [...posts].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 3);
 
   return `<!DOCTYPE html>
@@ -69,36 +120,35 @@ ${siteHeader()}
 
 <main id="main">
 
-  <section class="hero">
-    <div class="hero-bg" style="background-color:#0B3B4F; background-image:linear-gradient(160deg,#0B3B4F 0%,#134a61 60%,#0B3B4F 100%);"></div>
+  <section class="hero${ledger ? "" : " hero--solo"}">
     <div class="container hero-content">
-      <p class="hero-eyebrow">Honest Hawaii Tour Reviews</p>
-      <h1 class="hero-headline">Hawaii tours, reviewed honestly — 5-star and 1-star alike.</h1>
-      <p class="hero-subhead">We read real reviews on Google, TripAdvisor, Viator and more — then show you the full picture, not just the highlights.</p>
+      <div class="hero-text">
+        <p class="hero-eyebrow">Independent Hawaii tour reviews</p>
+        <h1 class="hero-headline">Hawaii tours, reviewed honestly — 5-star and 1-star alike</h1>
+        <p class="hero-subhead">We read real reviews on Google, TripAdvisor, Viator and more, count what people praise and what they complain about, and show you both.</p>
+      </div>
 
       <form class="search-bar" data-strip-empty role="search" aria-label="Search tours" action="/tours" method="get">
         <label class="search-field">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
           <select name="island" aria-label="Island">
-            <option value="">All Islands</option><option value="Oahu">Oahu</option><option value="Maui">Maui</option><option value="Kauai">Kauai</option><option value="Big Island">Big Island</option>
+            <option value="">All islands</option><option value="Oahu">Oahu</option><option value="Maui">Maui</option><option value="Kauai">Kauai</option><option value="Big Island">Big Island</option>
           </select>
         </label>
         <label class="search-field">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"></path></svg>
           <select name="type" aria-label="Tour type">
-            <option value="">All Types</option><option value="Snorkel">Snorkel</option><option value="Luau">Luau</option><option value="Hiking">Hiking</option><option value="Boat Tour">Boat Tour</option><option value="Helicopter">Helicopter</option><option value="Zipline">Zipline</option><option value="Surf Lessons">Surf Lessons</option>
+            <option value="">All types</option><option value="Snorkel">Snorkel</option><option value="Luau">Luau</option><option value="Hiking">Hiking</option><option value="Boat Tour">Boat tour</option><option value="Helicopter">Helicopter</option><option value="Zipline">Zipline</option><option value="Surf Lessons">Surf lessons</option>
           </select>
         </label>
         <label class="search-field">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="search" name="q" placeholder="Keyword, e.g. sunset" aria-label="Keyword">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" name="q" placeholder="Keyword" aria-label="Keyword">
         </label>
-        <button type="submit" class="btn btn-primary search-submit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          Search Tours
-        </button>
+        <button type="submit" class="btn btn-primary search-submit">Search tours</button>
       </form>
       <p class="hero-quicklinks">Popular: <a href="/tours?type=Snorkel">Snorkel tours</a> · <a href="/tours?island=Maui&amp;type=Luau">Maui luau</a> · <a href="/tours?island=Kauai&amp;type=Helicopter">Kauai helicopter</a></p>
+      ${ledger ? ledgerHtml(ledger) : ""}
     </div>
   </section>
 
@@ -115,8 +165,9 @@ ${siteHeader()}
         <div class="proof-caption">${esc(platformList)}${rated < tours.length ? ` · ratings found for ${rated} of ${tours.length} tours` : ""}</div>
       </div>
       <div class="proof-item">
-        <div class="proof-desc" style="font-size:var(--text-body-lg);font-weight:600;margin-bottom:0;">We publish every rating we collect — 1★ through 5★, no exceptions.</div>
-        <div class="proof-caption" style="margin-top:8px;">This is the whole point of the site.</div>
+        <div class="proof-number proof-number--text">1★ to 5★</div>
+        <div class="proof-desc">every rating we collect is published</div>
+        <div class="proof-caption">No hidden low scores, no exceptions</div>
       </div>
     </div>
   </section>
@@ -125,50 +176,47 @@ ${siteHeader()}
     <div class="container">
       <div class="section-header-row">
         <div>
-          <h2 class="section-title">Editor's Picks</h2>
-          <p class="section-subtext">Editor's picks first, then the best-rated tours, weighted by how many reviews back each score.</p>
+          <h2 class="section-title">Editor's picks</h2>
+          <p class="section-subtext">Our picks first, then the best-rated tours, weighted by how many reviews back each score</p>
         </div>
       </div>
       <div class="tab-row">
-        <button type="button" class="tab-btn active" data-tab="top-rated" aria-pressed="true">Top Rated</button>
-        <button type="button" class="tab-btn" data-tab="most-reviewed" aria-pressed="false">Most Reviewed</button>
+        <button type="button" class="tab-btn active" data-tab="top-rated" aria-pressed="true">Top rated</button>
+        <button type="button" class="tab-btn" data-tab="most-reviewed" aria-pressed="false">Most reviewed</button>
       </div>
       <div class="tour-grid" id="tour-grid">${featured.map((t) => tourCardHtml(t, "", "")).join("")}</div>
-      <div class="view-all-wrap"><a href="/tours" class="btn btn-secondary">View All Tours</a></div>
+      <div class="view-all-wrap"><a href="/tours" class="btn btn-secondary">View all tours</a></div>
     </div>
   </section>
 
-  <section class="section" style="background:var(--color-bg-alt); border-top:1px solid var(--color-border); border-bottom:1px solid var(--color-border);">
+  <section class="section section--paper">
     <div class="container">
-      <div class="section-header" style="text-align:center;"><h2 class="section-title">How We Work</h2></div>
-      <div class="how-grid centered">
-        <div>
-          <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div>
+      <div class="section-header"><h2 class="section-title">How we work</h2></div>
+      <ol class="how-grid">
+        <li>
           <h3 class="how-item-title">We check every platform we can find</h3>
-          <p class="how-item-desc">${esc(platformList || "Google, TripAdvisor, Viator")} — each score is shown on its own, with its review count and the month we checked it, so you're not stuck opening five tabs.</p>
-        </div>
-        <div>
-          <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4Z"></path></svg></div>
+          <p class="how-item-desc">${esc(platformList || "Google, TripAdvisor, Viator")}. Each score is shown on its own, with its review count and the month we checked it, so you are not opening five tabs.</p>
+        </li>
+        <li>
           <h3 class="how-item-title">We read the reviews, not just the stars</h3>
-          <p class="how-item-desc">We count how often each praise and complaint comes up — "5 of 59 reviews mention choppy water" — instead of a vague summary.</p>
-        </div>
-        <div>
-          <div class="how-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
+          <p class="how-item-desc">We count how often each praise and complaint comes up, like "5 of 59 reviews mention choppy water", instead of writing a vague summary.</p>
+        </li>
+        <li>
           <h3 class="how-item-title">1-star complaints stay next to 5-star praise</h3>
           <p class="how-item-desc">Every tour page lists the most common complaints alongside the praise, and says when a problem was outside the operator's control.</p>
-        </div>
-      </div>
+        </li>
+      </ol>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="section-header"><h2 class="section-title">Explore by Island</h2></div>
+      <div class="section-header"><h2 class="section-title">Explore by island</h2></div>
       <div class="dest-grid">
         ${ISLANDS.map((isl) => {
           const heroImage = destinationsBySlug[isl.slug] && destinationsBySlug[isl.slug].heroImage;
           return `
-        <a class="dest-card" href="/destinations/${isl.slug}" style="background:${isl.gradient};">
+        <a class="dest-card" href="/destinations/${isl.slug}" >
           ${coverImg(heroImage, { sizes: "(min-width: 1024px) 300px, 50vw" })}
           <div class="dest-card-content"><h3 class="dest-card-name">${isl.name}</h3>
           <div class="dest-card-count">${islandCounts[isl.name] || 0} tours tracked</div></div>
@@ -178,11 +226,11 @@ ${siteHeader()}
     </div>
   </section>
 
-  <section class="section" style="padding-bottom:96px;">
+  <section class="section">
     <div class="container">
-      <div class="section-header-row"><h2 class="section-title" style="margin-bottom:0;">From the Editors</h2></div>
-      <div class="blog-grid" id="home-blog-grid">${latestPosts.length ? latestPosts.map(blogCardHtml).join("") : `<p style="color:var(--color-text-muted);">New articles are on their way.</p>`}</div>
-      <div class="read-all-wrap"><a href="/blog" class="btn btn-tertiary">Read All Articles →</a></div>
+      <div class="section-header-row"><h2 class="section-title">From the editors</h2></div>
+      <div class="blog-grid" id="home-blog-grid">${latestPosts.length ? latestPosts.map(blogCardHtml).join("") : `<p class="section-subtext">New articles are on their way</p>`}</div>
+      <div class="read-all-wrap"><a href="/blog" class="btn btn-tertiary">Read all articles <span aria-hidden="true">→</span></a></div>
     </div>
   </section>
 

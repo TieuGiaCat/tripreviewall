@@ -83,14 +83,15 @@ function coverImg(url, { widths = [400, 800], sizes = "100vw", alt = "", eager =
   return `<img class="cover-img" src="${esc(src)}"${srcset ? ` srcset="${esc(srcset)}" sizes="${sizes}"` : ""} alt="${esc(alt)}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
 }
 
-function starsSvgHtml(fillVar) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="${fillVar}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+/** One rating star: filled when earned, outline when not, so 4 of 5 reads at a glance. */
+function starsSvgHtml(fillVar, filled) {
+  return `<svg viewBox="0 0 24 24" fill="${filled ? fillVar : "none"}" stroke="${fillVar}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 }
 
 function starsRowHtml(rating) {
   const full = Math.round(rating || 0);
   let html = '<span class="stars">';
-  for (let i = 0; i < 5; i++) html += starsSvgHtml(i < full ? "var(--color-positive)" : "var(--color-star-empty)");
+  for (let i = 0; i < 5; i++) html += starsSvgHtml(i < full ? "var(--color-positive)" : "var(--color-star-empty)", i < full);
   return html + "</span>";
 }
 
@@ -130,12 +131,12 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
   const price = tour.priceFrom != null ? `From <span class="tabular">$${esc(tour.priceFrom)}</span>` : `<span class="tabular">Price on request</span>`;
   return `
     <article class="tour-card">
-      <a class="tour-card-image-wrap" href="/tours/${esc(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "linear-gradient(135deg,#0B3B4F,#5C8A72)"};">
-        ${tour.editorsPick ? `<span class="tour-card-badge">Editor's Pick</span>` : ""}
+      <a class="tour-card-image-wrap" href="/tours/${esc(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "#ECE6DA"};">
+        ${tour.editorsPick ? `<span class="tour-card-badge">Editor's pick</span>` : ""}
         ${img ? `<img class="tour-photo" src="${esc(imgUrl(img, 400))}"${imgSrcset(img, [400, 800]) ? ` srcset="${esc(imgSrcset(img, [400, 800]))}" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${esc(tourImgAlt(tour))}">` : ""}
       </a>
       <div class="tour-card-body">
-        <div class="tour-card-eyebrow">${esc((tour.island || "").toUpperCase())} · ${esc((tour.tourType || "").toUpperCase())}</div>
+        <div class="tour-card-eyebrow">${esc(tour.island || "")} · ${esc(tour.tourType || "")}</div>
         <h3 class="tour-card-title"><a href="/tours/${esc(tour.slug)}">${esc(tour.title)}</a></h3>
         <div class="tour-card-rating">
           ${tourRatingInnerHtml(tour)}
@@ -143,7 +144,7 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
         <div class="tour-card-divider"></div>
         <div class="tour-card-footer">
           <div class="tour-card-price">${price}${hasFareharbor ? `<span class="via">via FareHarbor</span>` : ""}</div>
-          <a href="/tours/${esc(tour.slug)}" class="btn btn-primary">View Tour</a>
+          <a href="/tours/${esc(tour.slug)}" class="btn btn-primary">View tour</a>
         </div>
       </div>
     </article>`;
