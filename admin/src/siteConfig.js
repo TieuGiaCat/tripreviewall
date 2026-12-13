@@ -30,17 +30,6 @@ const DEFAULT_SITE_INFO = {
   operatorContact: "after-click",
 };
 
-// Blog category → card gradient (used when a post has no featured image).
-const CATEGORY_GRADIENTS = {
-  "Comparison": "linear-gradient(135deg,#5C8A72,#0B3B4F)",
-  "Real Traveler Reviews & Data": "linear-gradient(135deg,#B85C4A,#0B3B4F)",
-  "Tour Reviews by Type": "linear-gradient(135deg,#D97B4F,#0B3B4F)",
-  "Island Guides": "linear-gradient(135deg,#0B3B4F,#5C8A72)",
-  "Booking & Practical Info": "linear-gradient(135deg,#26313A,#B8592F)",
-  "Planning & Comparisons": "linear-gradient(135deg,#5C8A72,#0B3B4F)",
-};
-const DEFAULT_GRADIENT = "linear-gradient(135deg,#0B3B4F,#5C8A72)";
-
 const BLOG_CATEGORIES = ["Island Guides", "Tour Reviews by Type", "Planning & Comparisons", "Booking & Practical Info", "Real Traveler Reviews & Data"];
 
 // Our partner IDs — a booking link without them earns no commission.
@@ -59,5 +48,5 @@ const LEGACY_EDITORS_PICK_SLUGS = ["ohana-surf-project-sup-lessons"];
 
 module.exports = {
   SITE_URL, SITE_ROOT, PAGES_DIR, BRAND, DEFAULT_SITE_INFO,
-  CATEGORY_GRADIENTS, DEFAULT_GRADIENT, BLOG_CATEGORIES, AFFILIATE_IDS, LEGACY_EDITORS_PICK_SLUGS,
+  BLOG_CATEGORIES, AFFILIATE_IDS, LEGACY_EDITORS_PICK_SLUGS,
 };

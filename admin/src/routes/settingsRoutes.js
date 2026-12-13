@@ -24,14 +24,14 @@ function settingsSubNav(active) {
 function renderForm({ s = {}, errors = [], notice = null }) {
   return `
     ${settingsSubNav("email")}
-    <h1 class="page-title">Settings — Email (SMTP)</h1>
+    <h1 class="page-title">Settings — email (SMTP)</h1>
     <p class="page-sub">Used to notify you by email whenever a Contact or Transportation form is submitted. Leads are always saved even if email sending fails.</p>
 
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
     ${notice ? `<div class="alert alert-success">${esc(notice)}</div>` : ""}
 
     <div class="form-card">
-      <h2>Gmail App Password setup</h2>
+      <h2>Gmail app password setup</h2>
       <p style="color:var(--color-text-muted);line-height:1.6;font-size:13px;margin:0;">
         1. Turn on 2-Step Verification on the Gmail account you'll send from (myaccount.google.com/security).<br>
         2. Go to myaccount.google.com/apppasswords, create an app password named "Tripreviewall", and copy the 16-character code.<br>
@@ -41,9 +41,9 @@ function renderForm({ s = {}, errors = [], notice = null }) {
 
     <form method="POST" action="/admin/settings/email">
       <div class="form-card">
-        <h2>SMTP Connection</h2>
+        <h2>SMTP connection</h2>
         <div class="form-row">
-          <div class="form-field"><label>SMTP Host</label><input type="text" name="host" required value="${esc(s.host || "smtp.gmail.com")}"></div>
+          <div class="form-field"><label>SMTP host</label><input type="text" name="host" required value="${esc(s.host || "smtp.gmail.com")}"></div>
           <div class="form-field"><label>Port</label><input type="number" name="port" required value="${esc(s.port || 587)}"></div>
         </div>
         <div class="form-row">
@@ -53,18 +53,18 @@ function renderForm({ s = {}, errors = [], notice = null }) {
               <option value="true" ${s.secure ? "selected" : ""}>SSL/TLS (port 465)</option>
             </select>
           </div>
-          <div class="form-field"><label>Gmail Address (SMTP username)</label><input type="email" name="authUser" required value="${esc(s.authUser || "")}"></div>
+          <div class="form-field"><label>Gmail address (SMTP username)</label><input type="email" name="authUser" required value="${esc(s.authUser || "")}"></div>
         </div>
         <div class="form-row">
           <div class="form-field">
-            <label>App Password</label>
+            <label>App password</label>
             <input type="password" name="authPass" autocomplete="new-password" placeholder="${s.authPassEncrypted ? "•••••••••••••••• (leave blank to keep current)" : "16-character Gmail App Password"}">
           </div>
         </div>
       </div>
 
       <div class="form-card">
-        <h2>Sending &amp; Notification</h2>
+        <h2>Sending &amp; notification</h2>
         <div class="form-row">
           <div class="form-field"><label>"From" Name</label><input type="text" name="fromName" value="${esc(s.fromName || "Tripreviewall")}"></div>
           <div class="form-field"><label>"From" Email</label><input type="email" name="fromEmail" value="${esc(s.fromEmail || s.authUser || "")}"></div>
@@ -79,8 +79,8 @@ function renderForm({ s = {}, errors = [], notice = null }) {
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save Settings</button>
-        <button type="submit" name="action" value="test" class="btn btn-secondary">Save &amp; Send Test Email</button>
+        <button type="submit" class="btn btn-primary">Save settings</button>
+        <button type="submit" name="action" value="test" class="btn btn-secondary">Save &amp; send test email</button>
       </div>
     </form>
   `;
@@ -218,7 +218,7 @@ async function getTrackingScripts() {
 function renderTrackingForm({ t = {}, errors = [], notice = null }) {
   return `
     ${settingsSubNav("tracking")}
-    <h1 class="page-title">Settings — Tracking</h1>
+    <h1 class="page-title">Settings — tracking</h1>
     <p class="page-sub">Paste tracking snippets (Google Tag Manager, Facebook Pixel, etc.) here — they're injected into every public page on the site. Saving regenerates all 265+ pages, so it takes a few seconds.</p>
 
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
@@ -226,7 +226,7 @@ function renderTrackingForm({ t = {}, errors = [], notice = null }) {
 
     <form method="POST" action="/admin/settings/tracking">
       <div class="form-card">
-        <h2>Head Scripts</h2>
+        <h2>Head scripts</h2>
         <p class="hint" style="margin-bottom:10px;">Inserted right after the opening &lt;head&gt; tag on every page — this is where Google Tag Manager's first snippet goes.</p>
         <div class="form-field">
           <textarea name="headScripts" style="min-height:140px;font-family:monospace;font-size:13px;" placeholder="<!-- Google Tag Manager -->&#10;<script>...</script>&#10;<!-- End Google Tag Manager -->">${esc(t.headScripts || "")}</textarea>
@@ -234,7 +234,7 @@ function renderTrackingForm({ t = {}, errors = [], notice = null }) {
       </div>
 
       <div class="form-card">
-        <h2>Body Scripts</h2>
+        <h2>Body scripts</h2>
         <p class="hint" style="margin-bottom:10px;">Inserted right after the opening &lt;body&gt; tag on every page — this is where GTM's &lt;noscript&gt; fallback goes.</p>
         <div class="form-field">
           <textarea name="bodyScripts" style="min-height:140px;font-family:monospace;font-size:13px;" placeholder="<!-- Google Tag Manager (noscript) -->&#10;<noscript><iframe src=...></iframe></noscript>&#10;<!-- End Google Tag Manager (noscript) -->">${esc(t.bodyScripts || "")}</textarea>
@@ -242,7 +242,7 @@ function renderTrackingForm({ t = {}, errors = [], notice = null }) {
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save &amp; Regenerate All Pages</button>
+        <button type="submit" class="btn btn-primary">Save &amp; regenerate all pages</button>
       </div>
     </form>
   `;
@@ -334,7 +334,7 @@ const SITE_INFO_FIELDS = [
 function renderSiteInfoForm({ info = {}, errors = [], notice = null }) {
   return `
     ${settingsSubNav("site-info")}
-    <h1 class="page-title">Settings — Site Info</h1>
+    <h1 class="page-title">Settings — site info</h1>
     <p class="page-sub">Contact details used across the whole public site (footer, mobile menu, Contact page…). After saving, every page is rebuilt automatically — it takes about a minute to appear everywhere.</p>
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
     ${notice ? `<div class="alert alert-success">${esc(notice)}</div>` : ""}

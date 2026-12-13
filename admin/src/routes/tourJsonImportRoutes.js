@@ -85,7 +85,7 @@ async function prepare(text) {
 /* ---------- views ---------- */
 function formHtml({ errors = [], warnings = [], text = "" } = {}) {
   return `
-    <h1 class="page-title">Import Tour from JSON</h1>
+    <h1 class="page-title">Import tour from JSON</h1>
     <p class="page-sub">One tour per file. Creates a new tour, or updates the tour with the same <code>slug</code>. The tour is always saved as <strong>Draft</strong>. You see every change before anything is written.</p>
     ${errors.length ? `<div class="alert alert-error"><strong>${errors.length} problem(s) — nothing was imported:</strong><br>${errors.map(esc).join("<br>")}</div>` : ""}
     ${warnings.length ? `<div class="alert" style="background:#fff8e1;border:1px solid #f0c36d;color:#7a5a00;">⚠ ${warnings.map(esc).join("<br>⚠ ")}</div>` : ""}
@@ -119,7 +119,7 @@ function previewHtml(p, text) {
     <form method="POST" action="/admin/tours/import-json/apply">
       <textarea name="jsonText" hidden>${esc(text)}</textarea>
       <input type="hidden" name="expectedUpdatedAt" value="${esc(p.existing ? new Date(p.existing.updated_at).toISOString() : "")}">
-      <button type="submit" class="btn btn-primary"${p.changes.length ? "" : " disabled"}>Confirm import (save as Draft)</button>
+      <button type="submit" class="btn btn-primary"${p.changes.length ? "" : " disabled"}>Confirm import (save as draft)</button>
       <a href="/admin/tours/import-json" class="btn btn-secondary">Back</a>
     </form>`;
 }
@@ -213,7 +213,7 @@ async function applyImportJson(req, res, user) {
     <h1 class="page-title">Imported — ${esc(data.name || p.next.slug)}</h1>
     <div class="alert alert-success">${p.existing ? "Updated" : "Created"} as <strong>Draft</strong> with ${p.changes.length} field change(s).${p.toDownload.length ? ` ${p.toDownload.length} image(s) downloaded.` : ""}</div>
     <a href="/admin/tours/${esc(id)}/edit" class="btn btn-primary">Open the tour to review and publish</a>
-    <a href="/admin/tours" class="btn btn-secondary">Back to Tours</a>`);
+    <a href="/admin/tours" class="btn btn-secondary">Back to tours</a>`);
 }
 
 module.exports = { showImportJsonForm, previewImportJson, applyImportJson, prepare, parseJson, writeImport };

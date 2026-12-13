@@ -34,7 +34,7 @@ function quickFactsHtml(tour) {
   };
   return items.map((it, i) => `
     <div class="quickfact">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[i]}</svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[i]}</svg>
       <div><div class="quickfact-label">${esc(it.label)}</div><div class="quickfact-value">${esc(it.value)}</div></div>
     </div>`).join("");
 }
@@ -68,7 +68,7 @@ function packagesHtml(pk, tourSlug) {
   if (!pk || !pk.show) return "";
   const items = (pk.items || []).filter((p) => p && (p.name || (p.features && p.features.length)));
   if (!items.length) return "";
-  const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+  const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
   return `
           <div class="packages-block">
@@ -97,18 +97,18 @@ function verdictHtml(v) {
   v = v || {};
   return `
     <section class="detail-section">
-      <h2 class="visually-hidden">Our Verdict</h2>
+      <h2 class="visually-hidden">Our verdict</h2>
       <div class="verdict-box">
         <div class="verdict-eyebrow">Tripreviewall's Take</div>
         <h3 class="verdict-headline">${esc(v.headline || "")}</h3>
         <div class="verdict-cols">
           <div>
             <div class="verdict-col-title">Good for</div>
-            <ul class="verdict-list good">${(v.goodFor || []).map((g) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(g)}</li>`).join("")}</ul>
+            <ul class="verdict-list good">${(v.goodFor || []).map((g) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(g)}</li>`).join("")}</ul>
           </div>
           <div>
             <div class="verdict-col-title">Worth knowing</div>
-            <ul class="verdict-list knowing">${(v.worthKnowing || []).map((w) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.97-4.97 8-8.97 8-13a8 8 0 1 0-16 0c0 4.03 3.03 8.03 8 13Z"></path><circle cx="12" cy="9" r="1"></circle></svg>${esc(w)}</li>`).join("")}</ul>
+            <ul class="verdict-list knowing">${(v.worthKnowing || []).map((w) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.97-4.97 8-8.97 8-13a8 8 0 1 0-16 0c0 4.03 3.03 8.03 8 13Z"></path><circle cx="12" cy="9" r="1"></circle></svg>${esc(w)}</li>`).join("")}</ul>
           </div>
         </div>
         <p class="verdict-byline">Assessed by the Tripreviewall editorial team, last reviewed ${esc(v.reviewedByDate || "—")}.</p>
@@ -145,10 +145,10 @@ function ratingsSectionHtml(tour) {
 }
 
 const CONTACT_ICONS = {
-  company: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect></svg>`,
-  phone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`,
-  email: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`,
-  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+  company: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect></svg>`,
+  phone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`,
+  email: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
 };
 
 /**
@@ -233,13 +233,13 @@ function bookingOptions(tour) {
 function mobileBookingHtml(tour) {
   const options = bookingOptions(tour);
   const primary = options[0];
-  const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+  const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
   return `
 <div class="mobile-booking-bar" id="mobile-booking-bar">
   <div class="mobile-booking-price"><div style="font-size:11px;color:var(--color-text-muted);">From</div><div class="price tabular">${tour.priceFrom != null ? "$" + esc(tour.priceFrom) : "On request"}</div></div>
   <div class="mobile-booking-actions">
     ${options.length > 1 ? `<button type="button" class="btn btn-secondary mobile-more-btn" data-booking-sheet="open" aria-haspopup="dialog" aria-controls="booking-sheet" aria-expanded="false">${options.length} options</button>` : ""}
-    ${primary ? `<a href="${esc(trackingUrl(tour.slug, primary.key, primary.url))}" class="btn btn-primary" target="_blank" rel="noopener sponsored">${primary.key === "fareharbor" ? "Check Availability" : "Book on " + esc(primary.label)}</a>` : ""}
+    ${primary ? `<a href="${esc(trackingUrl(tour.slug, primary.key, primary.url))}" class="btn btn-primary" target="_blank" rel="noopener sponsored">${primary.key === "fareharbor" ? "Check availability" : "Book on " + esc(primary.label)}</a>` : ""}
   </div>
 </div>
 ${options.length > 1 ? `
@@ -288,10 +288,10 @@ function bookingSidebarHtml(tour) {
         <div class="booking-price-label">From</div>
         <div class="booking-price tabular">${tour.priceFrom != null ? "$" + esc(tour.priceFrom) : "On request"}</div>
         ${showFareharbor && fareharborLink ? `<div class="booking-trust-line">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
           Real-time availability via FareHarbor
         </div>` : ""}
-        ${showFareharbor && fareharborLink ? `<a href="${esc(trackingUrl(tour.slug, "fareharbor", fareharborLink))}" class="btn btn-primary btn-full" target="_blank" rel="noopener sponsored">Check Availability</a>
+        ${showFareharbor && fareharborLink ? `<a href="${esc(trackingUrl(tour.slug, "fareharbor", fareharborLink))}" class="btn btn-primary btn-full" target="_blank" rel="noopener sponsored">Check availability</a>
         <p style="font-size:var(--text-meta);color:var(--color-text-muted);margin:10px 0 0;">This is the tour operator's own booking system — no third-party markup.</p>` : ""}
         ${showFareharbor && fareharborCalendarTag(tour.fareharborCalendarScript) ? `<div class="booking-widget-frame">
           <h4>Select a date</h4>
@@ -390,7 +390,7 @@ ${siteHeader()}
 
     <div class="detail-title-block">
       <div class="detail-location">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
         <span>${esc(tour.city ? tour.city + ", " : "")}${esc(tour.island)}, Hawaii</span>
       </div>
       <h1 class="detail-h1">${esc(tour.title)}</h1>
@@ -403,7 +403,7 @@ ${siteHeader()}
     </div>
 
     <div class="gallery">
-      <div class="gallery-main tour-photo" id="gallery-main"${heroImg ? "" : ` style="background:linear-gradient(135deg,#0B3B4F,#5C8A72);"`}>
+      <div class="gallery-main tour-photo" id="gallery-main">
         ${heroImg ? `<img id="gallery-main-img" src="${esc(imgUrl(heroImg, 800))}"${imgSrcset(heroImg, HERO_WIDTHS) ? ` srcset="${esc(imgSrcset(heroImg, HERO_WIDTHS))}" sizes="${HERO_SIZES}"` : ""} width="1600" height="900" fetchpriority="high" decoding="async" alt="${esc(tourImgAlt(tour))}">` : ""}
       </div>
     </div>
@@ -419,7 +419,7 @@ ${siteHeader()}
       <button type="button" class="content-tab active" role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true" data-target="tab-overview">Overview</button>
       <button type="button" class="content-tab" role="tab" id="tabbtn-location" aria-controls="tab-location" aria-selected="false" tabindex="-1" data-target="tab-location">Location</button>
       <button type="button" class="content-tab" role="tab" id="tabbtn-review" aria-controls="tab-review" aria-selected="false" tabindex="-1" data-target="tab-review">Review</button>
-      <button type="button" class="content-tab" role="tab" id="tabbtn-verdict" aria-controls="tab-verdict" aria-selected="false" tabindex="-1" data-target="tab-verdict">Our Verdict</button>
+      <button type="button" class="content-tab" role="tab" id="tabbtn-verdict" aria-controls="tab-verdict" aria-selected="false" tabindex="-1" data-target="tab-verdict">Our verdict</button>
       ${tc.faqHtml(tour.content) ? `<button type="button" class="content-tab" role="tab" id="tabbtn-faq" aria-controls="tab-faq" aria-selected="false" tabindex="-1" data-target="tab-faq">FAQ</button>` : ""}
       ${(currentSiteInfo().operatorContact || "after-click") === "never" ? "" : `<button type="button" class="content-tab" role="tab" id="tabbtn-contact" aria-controls="tab-contact" aria-selected="false" tabindex="-1" data-target="tab-contact">Contact</button>`}
     </div>
@@ -430,7 +430,7 @@ ${siteHeader()}
           ${packagesHtml(tour.packages, tour.slug)}
           <h2 class="detail-section-title">Overview</h2>
           ${tc.overviewHtml(tour.content, tour) || `
-          <ul class="highlight-list">${(tour.highlights || []).map((h) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(h)}</li>`).join("")}</ul>
+          <ul class="highlight-list">${(tour.highlights || []).map((h) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(h)}</li>`).join("")}</ul>
           <p class="detail-body-text">${esc(tour.fullDescription || "")}</p>`}
           ${variantSelectorHtml(tour.variants)}
         </section>
@@ -451,11 +451,11 @@ ${siteHeader()}
         </div>
 
         <div class="content-tab-panel" id="tab-verdict" role="tabpanel" aria-labelledby="tabbtn-verdict" tabindex="0" style="display:none;">
-          ${tc.verdictHtml(tour.content, verdictCtaHref(tour)) ? `<section class="detail-section"><h2 class="visually-hidden">Our Verdict</h2>${tc.verdictHtml(tour.content, verdictCtaHref(tour))}</section>` : (hasResearchedContent(tour) ? "" : verdictHtml(tour.verdict))}
+          ${tc.verdictHtml(tour.content, verdictCtaHref(tour)) ? `<section class="detail-section"><h2 class="visually-hidden">Our verdict</h2>${tc.verdictHtml(tour.content, verdictCtaHref(tour))}</section>` : (hasResearchedContent(tour) ? "" : verdictHtml(tour.verdict))}
         </div>
 
         ${tc.faqHtml(tour.content) ? `<section class="detail-section content-tab-panel" id="tab-faq" role="tabpanel" aria-labelledby="tabbtn-faq" tabindex="0" style="display:none;">
-          <h2 class="detail-section-title">Frequently Asked Questions</h2>
+          <h2 class="detail-section-title">Frequently asked questions</h2>
           ${tc.faqHtml(tour.content)}
         </section>` : ""}
 
@@ -466,7 +466,7 @@ ${siteHeader()}
     </div>
 
     <section class="section" style="padding-top:0;">
-      <h2 class="detail-section-title">Similar Tours on ${esc(tour.island)}</h2>
+      <h2 class="detail-section-title">Similar tours on ${esc(tour.island)}</h2>
       <div class="similar-tours-scroll">
         ${similarTours.length > 0 ? similarTours.map((t) => tourCardHtml(t, "../", "")).join("") : `<p style="color:var(--color-text-muted);">No similar tours found on this island yet.</p>`}
       </div>

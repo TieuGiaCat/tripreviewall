@@ -21,9 +21,9 @@
  */
 const { esc } = require("../utils");
 
-const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-const CROSS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
-const PIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.97-4.97 8-8.97 8-13a8 8 0 1 0-16 0c0 4.03 3.03 8.03 8 13Z"></path><circle cx="12" cy="9" r="1"></circle></svg>`;
+const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+const CROSS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+const PIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.97-4.97 8-8.97 8-13a8 8 0 1 0-16 0c0 4.03 3.03 8.03 8 13Z"></path><circle cx="12" cy="9" r="1"></circle></svg>`;
 
 const list = (items) => (items || []).filter(Boolean);
 const has = (x) => Array.isArray(x) ? x.length > 0 : !!(x && String(x).trim());
@@ -53,16 +53,16 @@ function overviewHtml(c, tour) {
   if (has(o.verdictSnippet)) parts.push(`<p class="verdict-snippet">${inline(o.verdictSnippet)}</p>`);
   const highlights = has(o.highlights) ? o.highlights : tour.highlights;
   if (has(highlights)) parts.push(h3("Highlights") + ul(highlights));
-  if (has(o.whatToExpect)) parts.push(h3("What to Expect") + ol(o.whatToExpect));
+  if (has(o.whatToExpect)) parts.push(h3("What to expect") + ol(o.whatToExpect));
   if (has(o.included) || has(o.notIncluded)) {
     parts.push(`<div class="policy-grid">
-      ${has(o.included) ? `<div>${h3("What's Included")}${ul(o.included, "policy-list included")}</div>` : ""}
-      ${has(o.notIncluded) ? `<div>${h3("What's Not Included")}${ul(o.notIncluded, "policy-list excluded", CROSS)}</div>` : ""}
+      ${has(o.included) ? `<div>${h3("What's included")}${ul(o.included, "policy-list included")}</div>` : ""}
+      ${has(o.notIncluded) ? `<div>${h3("What's not included")}${ul(o.notIncluded, "policy-list excluded", CROSS)}</div>` : ""}
     </div>`);
   }
-  if (has(o.whatToBring)) parts.push(h3("What to Bring") + ul(o.whatToBring, "plain-list", ""));
-  if (has(o.restrictions)) parts.push(h3("Restrictions and Requirements") + ul(o.restrictions, "plain-list", ""));
-  if (has(o.cancellationPolicy)) parts.push(h3("Cancellation Policy") + paragraphs(o.cancellationPolicy));
+  if (has(o.whatToBring)) parts.push(h3("What to bring") + ul(o.whatToBring, "plain-list", ""));
+  if (has(o.restrictions)) parts.push(h3("Restrictions and requirements") + ul(o.restrictions, "plain-list", ""));
+  if (has(o.cancellationPolicy)) parts.push(h3("Cancellation policy") + paragraphs(o.cancellationPolicy));
   return parts.join("\n");
 }
 
@@ -71,7 +71,7 @@ function locationHtml(c) {
   const l = (c && c.location) || {};
   if (!has(l.meetingPoint) && !has(l.checkIn) && !has(l.parking)) return "";
   return [
-    has(l.meetingPoint) ? h3("Meeting Point") + paragraphs(l.meetingPoint) : "",
+    has(l.meetingPoint) ? h3("Meeting point") + paragraphs(l.meetingPoint) : "",
     has(l.checkIn) ? h3("Check-In") + paragraphs(l.checkIn) : "",
     has(l.parking) ? h3("Parking and Getting There") + paragraphs(l.parking) : "",
   ].join("\n");

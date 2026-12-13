@@ -119,7 +119,7 @@ async function leadDetail(req, res, user, id) {
         title: "Not found",
         activeNav: "leads",
         user,
-        body: `<div class="alert alert-error">Lead not found.</div><a href="/admin/leads" class="btn btn-secondary">Back to Leads</a>`,
+        body: `<div class="alert alert-error">Lead not found.</div><a href="/admin/leads" class="btn btn-secondary">Back to leads</a>`,
       })
     );
     return;
@@ -147,7 +147,7 @@ async function leadDetail(req, res, user, id) {
     <div class="form-card">
       <h2>Submission</h2>
       ${fieldRows}
-      <div class="form-row full"><div class="form-field"><label>Email Delivery</label><div style="padding:9px 0;">${emailStatusLine}</div></div></div>
+      <div class="form-row full"><div class="form-field"><label>Email delivery</label><div style="padding:9px 0;">${emailStatusLine}</div></div></div>
     </div>
 
     <div class="form-card">
@@ -158,14 +158,14 @@ async function leadDetail(req, res, user, id) {
           <option value="contacted" ${row.status === "contacted" ? "selected" : ""}>Contacted</option>
           <option value="closed" ${row.status === "closed" ? "selected" : ""}>Closed</option>
         </select>
-        <button type="submit" class="btn btn-primary">Update Status</button>
+        <button type="submit" class="btn btn-primary">Update status</button>
       </form>
     </div>
 
     <div class="form-actions">
-      <a href="/admin/leads" class="btn btn-secondary">Back to Leads</a>
+      <a href="/admin/leads" class="btn btn-secondary">Back to leads</a>
       <form method="POST" action="/admin/leads/${row.id}/delete" onsubmit="return confirm('Delete this lead? This cannot be undone.');">
-        <button type="submit" class="btn btn-danger">Delete Lead</button>
+        <button type="submit" class="btn btn-danger">Delete lead</button>
       </form>
     </div>
   `;

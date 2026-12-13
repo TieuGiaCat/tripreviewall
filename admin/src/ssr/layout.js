@@ -8,7 +8,7 @@ const { assetV } = require("./assetVersion");
 const { currentSiteInfo, telHref, usHours } = require("../lib/siteInfo");
 const { BRAND } = require("../siteConfig");
 
-const FONTS_URL = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
+const FONTS_URL = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap";
 
 const NAV = [
   { href: "/tours", label: "Tours" },
@@ -61,7 +61,7 @@ function siteHeader() {
     </nav>
     <div class="header-actions">
       <button class="hamburger" data-drawer-open aria-label="Open menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
     </div>
   </div>
@@ -73,13 +73,13 @@ function siteHeader() {
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       ${logoHtml()}
       <button class="close-btn" data-drawer-close aria-label="Close menu">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
     </div>
     <nav>
       ${NAV.map((n) => `<a href="${n.href}" class="mobile-nav-link">${n.label}</a>`).join("\n      ")}
     </nav>
-    <a href="/tours" class="btn btn-secondary btn-full" style="margin-top:16px;">Browse Tours</a>
+    <a href="/tours" class="btn btn-secondary btn-full" style="margin-top:16px;">Browse tours</a>
     <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--color-border);font-size:14px;color:var(--color-text-muted);">
       <div><a href="tel:${esc(telHref(info.phone))}" style="color:inherit;">${esc(info.phone)}</a></div>
       ${info.hours ? `<div style="margin-top:4px;">${esc(usHours(info.hours))}</div>` : ""}
@@ -100,7 +100,7 @@ function siteFooter() {
       </div>
       <div class="footer-col"><h4>Explore</h4><a href="/tours">Tours</a><a href="/destinations">Destinations</a><a href="/blog">Blog</a><a href="/transportation">Transportation</a></div>
       <div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/affiliate-disclosure">Affiliate Disclosure</a><a href="/privacy-policy">Privacy Policy</a></div>
-      <div class="footer-col"><h4>Contact Us</h4>
+      <div class="footer-col"><h4>Contact</h4>
         <div class="footer-contact-row"><a href="tel:${esc(telHref(info.phone))}">${esc(info.phone)}</a></div>
         <div class="footer-contact-row"><a href="mailto:${esc(info.email)}">${esc(info.email)}</a></div>
       </div>

@@ -37,13 +37,13 @@ function renderFleetGrid() {
   const list = tpFleetFilter === "All" ? FLEET : FLEET.filter((v) => v.type === tpFleetFilter);
   document.getElementById("fleet-grid").innerHTML = list.map((v) => `
     <div class="tp-fleet-card">
-      <div class="tp-fleet-img tour-photo" style="background:linear-gradient(135deg,#26313A,#0B3B4F);"></div>
+      <div class="tp-fleet-img tour-photo"></div>
       <div class="tp-fleet-body">
         <h3 class="tp-fleet-name">${v.name}</h3>
         <ul class="tp-fleet-specs">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.seats} passengers</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.feature}</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.luggage}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.seats} passengers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.feature}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${v.luggage}</li>
         </ul>
         <div class="tp-fleet-footer">
           <span class="tp-fleet-price">$${v.rate}<span style="font-size:12px;font-weight:400;color:var(--color-text-muted);"> /hour</span></span>
@@ -77,7 +77,7 @@ function renderFaq() {
   document.getElementById("tp-faq-list").innerHTML = TP_FAQ.map((f, i) => `
     <div class="faq-item" data-idx="${i}">
       <button type="button" class="faq-question" aria-expanded="false" aria-controls="tp-faq-${i}">${f.q}
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       </button>
       <div class="faq-answer" id="tp-faq-${i}">${f.a}</div>
     </div>`).join("");

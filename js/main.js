@@ -9,9 +9,9 @@
 // Google Fonts stylesheet loads as media="print" (non-blocking), then switches on.
 document.querySelectorAll("link[data-async-css]").forEach((l) => { l.media = "all"; });
 
-// A tour photo that fails to load is replaced by the brand gradient.
+// A tour photo that fails to load is replaced by a flat warm-grey placeholder.
 function tourPhotoFallback(img) {
-  if (img.parentElement) img.parentElement.style.background = "linear-gradient(135deg,#0B3B4F,#5C8A72)";
+  if (img.parentElement) img.parentElement.style.background = "#ECE6DA";
   img.remove();
 }
 document.addEventListener("error", (e) => {
@@ -123,13 +123,13 @@ function initTourTabs() {
 }
 
 /* ---- Shared star rendering (used by Home, All Tours, Tour Detail) ---- */
-function starsSvg(fillColor) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="${fillColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+function starsSvg(fillColor, filled) {
+  return `<svg viewBox="0 0 24 24" fill="${filled ? fillColor : "none"}" stroke="${fillColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 }
 function renderStars(rating) {
   const full = Math.round(rating);
   let html = '<span class="stars">';
-  for (let i = 0; i < 5; i++) html += starsSvg(i < full ? "var(--color-positive)" : "var(--color-star-empty)");
+  for (let i = 0; i < 5; i++) html += starsSvg(i < full ? "var(--color-positive)" : "var(--color-star-empty)", i < full);
   return html + "</span>";
 }
 
@@ -157,12 +157,12 @@ function tourCardTemplate(tour) {
   const resized = img ? resizedImg(img, 400) : null;
   return `
     <article class="tour-card">
-      <a class="tour-card-image-wrap" href="/tours/${encodeURIComponent(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "linear-gradient(135deg,#0B3B4F,#5C8A72)"};">
-        ${tour.editorsPick ? `<span class="tour-card-badge">Editor's Pick</span>` : ""}
+      <a class="tour-card-image-wrap" href="/tours/${encodeURIComponent(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "#ECE6DA"};">
+        ${tour.editorsPick ? `<span class="tour-card-badge">Editor's pick</span>` : ""}
         ${img ? `<img class="tour-photo" src="${escHtml(resized)}"${resized !== img ? ` srcset="${escHtml(resizedImg(img, 400))} 400w, ${escHtml(resizedImg(img, 800))} 800w" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"` : ""} width="400" height="300" loading="lazy" decoding="async" alt="${escHtml(tour.company ? tour.title + " — " + tour.company : tour.title)}">` : ""}
       </a>
       <div class="tour-card-body">
-        <div class="tour-card-eyebrow">${escHtml((tour.island || "").toUpperCase())} · ${escHtml((tour.tourType || "").toUpperCase())}</div>
+        <div class="tour-card-eyebrow">${escHtml(tour.island || "")} · ${escHtml(tour.tourType || "")}</div>
         <h3 class="tour-card-title"><a href="/tours/${encodeURIComponent(tour.slug)}">${escHtml(tour.title)}</a></h3>
         <div class="tour-card-rating">
           ${tourRatingInner(tour)}
@@ -170,7 +170,7 @@ function tourCardTemplate(tour) {
         <div class="tour-card-divider"></div>
         <div class="tour-card-footer">
           <div class="tour-card-price">${price}${hasFareharbor ? `<span class="via">via FareHarbor</span>` : ""}</div>
-          <a href="/tours/${encodeURIComponent(tour.slug)}" class="btn btn-primary">View Tour</a>
+          <a href="/tours/${encodeURIComponent(tour.slug)}" class="btn btn-primary">View tour</a>
         </div>
       </div>
     </article>`;

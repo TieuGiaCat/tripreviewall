@@ -38,7 +38,7 @@ async function listDestinations(req, res, user) {
     ${!dbError && rows.length === 0 ? `<div class="alert alert-error">No destination rows found yet. Run <code>npm run migrate</code> once — it auto-seeds the 4 islands.</div>` : ""}
 
     <table class="data-table">
-      <thead><tr><th>Island</th><th>Hero Photo</th><th>Intro (preview)</th><th>Updated</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Island</th><th>Hero photo</th><th>Intro (preview)</th><th>Updated</th><th>Actions</th></tr></thead>
       <tbody>${tableRows}</tbody>
     </table>
   `;
@@ -62,10 +62,10 @@ function renderDestinationForm({ destination, errors = [] }) {
 
     <form method="POST" action="/admin/destinations/${destination.id}/edit">
       <div class="form-card">
-        <h2>Intro Copy</h2>
+        <h2>Intro copy</h2>
         <div class="form-row full">
           <div class="form-field">
-            <label>Intro Text (shown on the island page, under the hero)</label>
+            <label>Intro text (shown on the island page, under the hero)</label>
             <textarea name="introText" required style="min-height:110px;">${esc(d.introText || "")}</textarea>
           </div>
         </div>
@@ -74,19 +74,19 @@ function renderDestinationForm({ destination, errors = [] }) {
       <div class="form-card">
         <h2>SEO (optional — falls back to the default title/description if left blank)</h2>
         <div class="form-row">
-          <div class="form-field"><label>Meta Title</label><input type="text" name="metaTitle" value="${esc(seo.metaTitle || "")}"></div>
-          <div class="form-field"><label>Meta Description</label><input type="text" name="metaDescription" value="${esc(seo.metaDescription || "")}"></div>
+          <div class="form-field"><label>Meta title</label><input type="text" name="metaTitle" value="${esc(seo.metaTitle || "")}"></div>
+          <div class="form-field"><label>Meta description</label><input type="text" name="metaDescription" value="${esc(seo.metaDescription || "")}"></div>
         </div>
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
         <a href="/admin/destinations" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
 
     <div class="form-card">
-      <h2>Hero Photo</h2>
+      <h2>Hero photo</h2>
       ${d.heroImage ? `<img src="${esc(d.heroImage)}" style="max-width:400px;border-radius:4px;border:1px solid var(--color-border);margin-bottom:16px;display:block;">` : `<p class="hint" style="margin-bottom:16px;">No hero photo yet — the page uses a flat color gradient until one is uploaded.</p>`}
       <form method="POST" action="/admin/destinations/${destination.id}/upload-image" enctype="multipart/form-data">
         <div class="form-field">
@@ -94,7 +94,7 @@ function renderDestinationForm({ destination, errors = [] }) {
           <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp">
         </div>
         <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Upload</button>
-        <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('destination', '${destination.id}')">Browse Existing Images</button>
+        <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('destination', '${destination.id}')">Browse existing images</button>
       </form>
     </div>
   `;
@@ -112,11 +112,11 @@ async function editDestinationForm(req, res, user, id) {
   const destination = result.rows[0];
   if (!destination) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "destinations", user, body: `<div class="alert alert-error">Destination not found.</div><a href="/admin/destinations" class="btn btn-secondary">Back to Destinations</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "destinations", user, body: `<div class="alert alert-error">Destination not found.</div><a href="/admin/destinations" class="btn btn-secondary">Back to destinations</a>` }));
     return;
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(layout({ title: "Edit Destination", activeNav: "destinations", user, body: renderDestinationForm({ destination }) }));
+  res.end(layout({ title: "Edit destination", activeNav: "destinations", user, body: renderDestinationForm({ destination }) }));
 }
 
 async function updateDestination(req, res, user, id) {
@@ -162,7 +162,7 @@ async function updateDestination(req, res, user, id) {
 
   if (errors.length) {
     res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Edit Destination", activeNav: "destinations", user, body: renderDestinationForm({ destination: { ...existing, data }, errors }) }));
+    res.end(layout({ title: "Edit destination", activeNav: "destinations", user, body: renderDestinationForm({ destination: { ...existing, data }, errors }) }));
     return;
   }
 
@@ -173,7 +173,7 @@ async function updateDestination(req, res, user, id) {
   } catch (err) {
     console.error("[destinations] update failed:", err.message);
     res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Edit Destination", activeNav: "destinations", user, body: renderDestinationForm({ destination: { ...existing, data }, errors: [`Database error: ${err.message}`] }) }));
+    res.end(layout({ title: "Edit destination", activeNav: "destinations", user, body: renderDestinationForm({ destination: { ...existing, data }, errors: [`Database error: ${err.message}`] }) }));
     return;
   }
 

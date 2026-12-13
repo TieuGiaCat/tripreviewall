@@ -96,7 +96,7 @@ async function listPosts(req, res, user, urlObj) {
     .join("");
 
   const body = `
-    <h1 class="page-title">Blog Posts</h1>
+    <h1 class="page-title">Blog posts</h1>
     <p class="page-sub">${totalCount} post${totalCount === 1 ? "" : "s"} total — showing ${rows.length ? (page - 1) * PAGE_SIZE + 1 : 0}–${(page - 1) * PAGE_SIZE + rows.length}.</p>
     ${dbError ? `<div class="alert alert-error">Database error: ${esc(dbError)}. Run <code>npm run migrate</code> if the "posts" table doesn't exist yet.</div>` : ""}
     ${urlObj.searchParams.get("warn") ? `<div class="alert alert-error">⚠ ${esc(urlObj.searchParams.get("warn"))}</div>` : ""}
@@ -111,9 +111,9 @@ async function listPosts(req, res, user, urlObj) {
         </select>
         <button type="submit" class="btn btn-secondary">Filter</button>
       </form>
-      <a href="/admin/posts/new" class="btn btn-primary">+ New Post</a>
-      <a href="/admin/categories" class="btn btn-secondary">Manage Categories</a>
-      <a href="/admin/topics" class="btn btn-secondary">Manage Topics</a>
+      <a href="/admin/posts/new" class="btn btn-primary">New post</a>
+      <a href="/admin/categories" class="btn btn-secondary">Manage categories</a>
+      <a href="/admin/topics" class="btn btn-secondary">Manage topics</a>
     </div>
 
     <table class="data-table">
@@ -449,7 +449,7 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
   });
 
   return `
-    <h1 class="page-title">${isEdit ? "Edit Post" : "New Post"}</h1>
+    <h1 class="page-title">${isEdit ? "Edit post" : "New post"}</h1>
     <p class="page-sub">${isEdit ? esc(post.slug) : "Write in the editor, or import a finished draft from Word."}</p>
 
     ${errors.length ? `<div class="alert alert-error">${errors.map(esc).join("<br>")}</div>` : ""}
@@ -477,7 +477,7 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
           <div class="form-field"><label>Topic (optional)</label><select name="topic">${topicOptions}</select><div class="hint"><a href="/admin/topics" target="_blank">Manage topics →</a> · shown as a tag on the article and in the blog's Topic filter</div></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Content Format</label><select name="contentFormat">${formatOptions}</select></div>
+          <div class="form-field"><label>Content format</label><select name="contentFormat">${formatOptions}</select></div>
           <div class="form-field"><label>Status</label>
             <select name="status">
               <option value="draft" ${post.status !== "published" ? "selected" : ""}>Draft</option>
@@ -494,10 +494,10 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
             </select>
             <div class="hint">Manage authors under Authors in the sidebar.</div>
           </div>
-          <div class="form-field"><label>Author Name (used if no Author selected above)</label><input type="text" name="authorName" value="${esc(d.authorName || "")}"></div>
+          <div class="form-field"><label>Author name (used if no author selected above)</label><input type="text" name="authorName" value="${esc(d.authorName || "")}"></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Read Time (minutes)</label><input type="number" min="1" name="readTimeMinutes" value="${esc(d.readTimeMinutes != null ? d.readTimeMinutes : "")}"></div>
+          <div class="form-field"><label>Read time (minutes)</label><input type="number" min="1" name="readTimeMinutes" value="${esc(d.readTimeMinutes != null ? d.readTimeMinutes : "")}"></div>
         </div>
       </div>
 
@@ -542,24 +542,24 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
       </div>
 
       <div class="form-card">
-        <h2>Disclosure &amp; Internal Links</h2>
+        <h2>Disclosure &amp; internal links</h2>
         <div class="form-row full">
-          <div class="form-field"><label>Affiliate Disclosure Text</label><textarea name="disclosureText" style="min-height:60px;">${esc(d.disclosureText || "This guide contains affiliate links. If you book through one, we may earn a commission — it never affects our ratings or what we choose to feature.")}</textarea></div>
+          <div class="form-field"><label>Affiliate disclosure text</label><textarea name="disclosureText" style="min-height:60px;">${esc(d.disclosureText || "This guide contains affiliate links. If you book through one, we may earn a commission — it never affects our ratings or what we choose to feature.")}</textarea></div>
         </div>
         <div class="form-row">
-          <div class="form-field"><label>Related Tour Slug (optional — for inline Tour Card embed)</label><input type="text" name="relatedTourSlug" value="${esc(d.relatedTourSlug || "")}" placeholder="e.g. unique-maui-tours-road-to-hana"></div>
+          <div class="form-field"><label>Related tour slug (optional — for inline tour card embed)</label><input type="text" name="relatedTourSlug" value="${esc(d.relatedTourSlug || "")}" placeholder="e.g. unique-maui-tours-road-to-hana"></div>
         </div>
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Create Post"}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? "Save changes" : "Create post"}</button>
         <button type="submit" class="btn btn-secondary" formaction="/admin/posts/preview" formtarget="_blank" formnovalidate>Preview article ↗</button>
         <a href="/admin/posts" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
 
     <div class="form-card">
-      <h2>Featured Image</h2>
+      <h2>Featured image</h2>
       ${
         !isEdit
           ? `<p class="hint">Save the post first — image upload becomes available once it has an id.</p>`
@@ -571,7 +571,7 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
             <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp">
           </div>
           <button type="submit" class="btn btn-secondary" style="margin-top:10px;">Upload</button>
-          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('post', '${post.id}')">Browse Existing Images</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="openMediaPicker('post', '${post.id}')">Browse existing images</button>
         </form>
       `
       }
@@ -633,7 +633,7 @@ async function sendPostForm(res, user, statusCode, { post = {}, errors = [], isE
   const formAction = isEdit ? `/admin/posts/${post.id}/edit` : "/admin/posts/new";
   res.writeHead(statusCode, { "Content-Type": "text/html; charset=utf-8" });
   res.end(layout({
-    title: isEdit ? "Edit Post" : "New Post",
+    title: isEdit ? "Edit post" : "New post",
     activeNav: "blog",
     user,
     body: renderPostForm({ post, errors, formAction, isEdit, authorsList, categoriesList, topicsList, used, importReport }),
@@ -715,7 +715,7 @@ async function editPostForm(req, res, user, id) {
   const post = result.rows[0];
   if (!post) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "blog", user, body: `<div class="alert alert-error">Post not found.</div><a href="/admin/posts" class="btn btn-secondary">Back to Posts</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "blog", user, body: `<div class="alert alert-error">Post not found.</div><a href="/admin/posts" class="btn btn-secondary">Back to posts</a>` }));
     return;
   }
   await sendPostForm(res, user, 200, { isEdit: true, post });
@@ -742,7 +742,7 @@ async function updatePost(req, res, user, id) {
   }
   if (!existing) {
     res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(layout({ title: "Not found", activeNav: "blog", user, body: `<div class="alert alert-error">Post not found.</div><a href="/admin/posts" class="btn btn-secondary">Back to Posts</a>` }));
+    res.end(layout({ title: "Not found", activeNav: "blog", user, body: `<div class="alert alert-error">Post not found.</div><a href="/admin/posts" class="btn btn-secondary">Back to posts</a>` }));
     return;
   }
 
