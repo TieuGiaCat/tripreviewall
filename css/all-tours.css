@@ -44,4 +44,18 @@
 /* Active filter chips (from the home hero search) */
 .filter-chip { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-alt); color: var(--color-primary); font-size: var(--text-caption); font-weight: 500; cursor: pointer; }
 .filter-chip:hover { border-color: var(--color-primary); }
+
+/* Island filter: segmented links, one active (aria-current) */
+.island-filter { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding: 2px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.island-filter::-webkit-scrollbar { display: none; }
+.island-filter-btn {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-alt);
+  color: var(--color-text); font-size: var(--text-meta); font-weight: 500; text-decoration: none; white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+.island-filter-btn:hover { border-color: var(--color-primary); }
+.island-filter-btn[aria-current="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.island-filter-n { font-size: var(--text-caption); font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.island-filter-btn[aria-current="true"] .island-filter-n { color: rgba(255, 255, 255, 0.75); }
 a.page-btn { text-decoration: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; }

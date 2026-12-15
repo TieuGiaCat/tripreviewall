@@ -72,8 +72,8 @@ function locationHtml(c) {
   if (!has(l.meetingPoint) && !has(l.checkIn) && !has(l.parking)) return "";
   return [
     has(l.meetingPoint) ? h3("Meeting point") + paragraphs(l.meetingPoint) : "",
-    has(l.checkIn) ? h3("Check-In") + paragraphs(l.checkIn) : "",
-    has(l.parking) ? h3("Parking and Getting There") + paragraphs(l.parking) : "",
+    has(l.checkIn) ? h3("Check-in") + paragraphs(l.checkIn) : "",
+    has(l.parking) ? h3("Parking and getting there") + paragraphs(l.parking) : "",
   ].join("\n");
 }
 
@@ -99,9 +99,9 @@ function reviewHtml(c, opts = {}) {
     ${ratings.length ? `<div class="table-scroll"><table class="comparison-table ratings-table"><caption class="visually-hidden">Public ratings by platform</caption><thead><tr><th scope="col">Platform</th><th scope="col">Rating</th><th scope="col">Reviews</th><th scope="col">Checked</th></tr></thead><tbody>
       ${ratings.map((x) => `<tr><td>${esc(x.platform)}</td><td>${x.rating != null ? esc(Number(x.rating).toFixed(1)) + " / 5" : "—"}</td><td>${x.count != null ? esc(Number(x.count).toLocaleString("en-US")) : "—"}</td><td>${esc(x.asOf || "")}</td></tr>`).join("")}
     </tbody></table></div>` : ""}
-    ${praise.length ? h3("What Reviewers Praise") + praise.map((t) => themeBlock(t, "praise")).join("") : ""}
-    ${complaints.length ? h3("What Reviewers Complain About") + complaints.map((t) => themeBlock(t, "complaint")).join("") : ""}
-    ${has(r.operatorWide) ? h3("About the Operator in General") + paragraphs(r.operatorWide) : ""}`;
+    ${praise.length ? h3("What reviewers praise") + praise.map((t) => themeBlock(t, "praise")).join("") : ""}
+    ${complaints.length ? h3("What reviewers complain about") + complaints.map((t) => themeBlock(t, "complaint")).join("") : ""}
+    ${has(r.operatorWide) ? h3("About the operator in general") + paragraphs(r.operatorWide) : ""}`;
 }
 
 /* ---------------- Verdict ---------------- */
@@ -110,13 +110,13 @@ function verdictHtml(c, ctaHref) {
   if (!has(v.intro) && !has(v.bookIf)) return "";
   return `
     <div class="verdict-box">
-      <div class="verdict-eyebrow">Tripreviewall's Take</div>
+      <div class="verdict-eyebrow">Tripreviewall's take</div>
       ${paragraphs(v.intro)}
       ${has(v.bookIf) || has(v.skipIf) ? `<div class="verdict-cols">
-        ${has(v.bookIf) ? `<div><div class="verdict-col-title">Book This Tour If…</div>${ul(v.bookIf, "verdict-list good")}</div>` : ""}
-        ${has(v.skipIf) ? `<div><div class="verdict-col-title">Skip This Tour If…</div>${ul(v.skipIf, "verdict-list knowing", PIN)}</div>` : ""}
+        ${has(v.bookIf) ? `<div><div class="verdict-col-title">Book this tour if</div>${ul(v.bookIf, "verdict-list good")}</div>` : ""}
+        ${has(v.skipIf) ? `<div><div class="verdict-col-title">Skip this tour if</div>${ul(v.skipIf, "verdict-list knowing", PIN)}</div>` : ""}
       </div>` : ""}
-      ${has(v.tips) ? `<div class="verdict-col-title" style="margin-top:20px;">Tips From Reviewers and Operator Notes</div>${ul(v.tips, "plain-list", "")}` : ""}
+      ${has(v.tips) ? `<div class="verdict-col-title" style="margin-top:20px;">Tips from reviewers and operator notes</div>${ul(v.tips, "plain-list", "")}` : ""}
       ${has(v.cta) && ctaHref ? `<p class="verdict-cta"><a href="${esc(ctaHref)}" target="_blank" rel="noopener sponsored">${esc(v.cta)} →</a></p>` : ""}
       ${c && c.updatedOn ? `<p class="verdict-byline">Assessed by the Tripreviewall editorial team, last reviewed ${esc(c.updatedOn)}.</p>` : ""}
     </div>`;
@@ -151,4 +151,4 @@ function contactExtraHtml(c) {
   return rows.length ? `<ul class="contact-extra">${rows.join("")}</ul>` : "";
 }
 
-module.exports = { overviewHtml, locationHtml, reviewHtml, verdictHtml, faqHtml, faqJsonLd, contactExtraHtml, has };
+module.exports = { inline, overviewHtml, locationHtml, reviewHtml, verdictHtml, faqHtml, faqJsonLd, contactExtraHtml, has };

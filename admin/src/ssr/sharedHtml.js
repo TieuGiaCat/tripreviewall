@@ -116,6 +116,13 @@ function tourRatingInnerHtml(tour) {
           <span class="count tabular">(${esc(label)})</span>` : ""}`;
 }
 
+/** "$109.40" style figure: whole dollars stay "149", cents always get two digits. */
+function fmtPrice(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return String(n);
+  return Number.isInteger(x) ? x.toLocaleString("en-US") : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 /** Image alt for a tour photo: "Title — Company", or just the title. */
 function tourImgAlt(tour) {
   return tour.company ? `${tour.title} — ${tour.company}` : tour.title || "";
@@ -128,7 +135,7 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
   const img = tour.gallery && tour.gallery[0] ? `${imgPrefix}${tour.gallery[0]}` : null;
   const bl = tour.bookingLinks || {};
   const hasFareharbor = !!tour.fareharborRegularLink && !(bl.fareharbor && bl.fareharbor.show === false);
-  const price = tour.priceFrom != null ? `From <span class="tabular">$${esc(tour.priceFrom)}</span>` : `<span class="tabular">Price on request</span>`;
+  const price = tour.priceFrom != null ? `From <span class="tabular">$${esc(fmtPrice(tour.priceFrom))}</span>` : `<span class="tabular">Price on request</span>`;
   return `
     <article class="tour-card">
       <a class="tour-card-image-wrap" href="/tours/${esc(tour.slug)}" tabindex="-1" aria-hidden="true" style="background:${img ? "var(--color-bg-alt, #eee)" : "#ECE6DA"};">
@@ -150,4 +157,4 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
     </article>`;
 }
 
-module.exports = { starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
+module.exports = { fmtPrice, starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };

@@ -10,7 +10,7 @@
  */
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { starsRowHtml, tourCardHtml, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
+const { fmtPrice, starsRowHtml, tourCardHtml, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
 const { SITE_URL } = require("../siteConfig");
 const tc = require("./tourContent");
 const { trackingUrl, bookingOptions } = require("./tourLinks");
@@ -115,7 +115,7 @@ function chooserHtml(op, tours) {
       <ul class="operator-chooser">
         ${items.map((c) => {
           const t = bySlug[c.tourSlug];
-          return `<li><span class="operator-chooser-if">${esc(c.if)}</span><a href="/tours/${esc(t.slug)}">${esc(t.title)}${t.priceFrom != null ? ` <span class="muted tabular">from $${esc(t.priceFrom)}</span>` : ""}${arrow}</a></li>`;
+          return `<li><span class="operator-chooser-if">${esc(c.if)}</span><a href="/tours/${esc(t.slug)}">${esc(t.title)}${t.priceFrom != null ? ` <span class="muted tabular">from $${esc(fmtPrice(t.priceFrom))}</span>` : ""}${arrow}</a></li>`;
         }).join("")}
       </ul>
     </section>`;

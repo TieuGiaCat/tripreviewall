@@ -72,13 +72,17 @@ ${siteHeader()}
     </nav>
     <div class="page-header-block">
       <h1 class="page-h1">All Hawaii Tours${page > 1 ? ` <span style="font-weight:500;color:var(--color-text-muted);font-size:0.6em;">Page ${page}</span>` : ""}</h1>
-      <p class="page-subline">${tours.length} tours compared across FareHarbor, TripAdvisor &amp; GetYourGuide — Oahu (${islandCounts.Oahu || 0}), Maui (${islandCounts.Maui || 0}), Kauai (${islandCounts.Kauai || 0}) &amp; Big Island (${islandCounts["Big Island"] || 0}), updated continuously.</p>
+      <p class="page-subline">${tours.length} tours compared across FareHarbor, TripAdvisor &amp; GetYourGuide, updated continuously.</p>
       <div class="at-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="text" id="at-search-input" placeholder="Search tours, e.g. 'sunset catamaran Maui'">
       </div>
     </div>
     <div id="sort-bar-anchor"></div>
+    <nav class="island-filter" aria-label="Filter by island">
+      <a href="/tours" class="island-filter-btn" data-island="" aria-current="true">All islands <span class="island-filter-n">${tours.length}</span></a>
+      ${["Oahu", "Maui", "Kauai", "Big Island"].filter((i) => islandCounts[i]).map((i) => `<a href="/tours?island=${encodeURIComponent(i)}" class="island-filter-btn" data-island="${esc(i)}">${esc(i)} <span class="island-filter-n">${islandCounts[i]}</span></a>`).join("")}
+    </nav>
     <div class="sort-bar">
       <div class="result-count" id="result-count">Showing <span class="n">${start + 1}–${start + firstPage.length}</span> of <span class="n">${tours.length}</span> tours</div>
       <div class="sort-select-wrap">
@@ -86,8 +90,8 @@ ${siteHeader()}
         <select class="sort-select" id="sort-select">
           <option value="most-reviewed">Most reviewed</option>
           <option value="highest-rated">Highest rated</option>
-          <option value="price-low">Price: Low to High</option>
-          <option value="price-high">Price: High to Low</option>
+          <option value="price-low">Price: low to high</option>
+          <option value="price-high">Price: high to low</option>
         </select>
       </div>
     </div>
@@ -95,9 +99,9 @@ ${siteHeader()}
     <div class="tour-grid" id="all-tours-grid" data-page="${page}">${firstPage.map((t) => tourCardHtml(t, "", "")).join("")}</div>
     <div class="empty-state" id="empty-state" style="display:none;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <h3>No tours match this search yet.</h3>
-      <p>Try a different keyword, or browse the full list.</p>
-      <button type="button" class="btn btn-secondary" data-clear-search="at-search-input">Clear search</button>
+      <h3>No tours match this search yet</h3>
+      <p>Try a shorter keyword, another island, or browse the full list.</p>
+      <button type="button" class="btn btn-secondary" id="at-clear-all">Clear search and filters</button>
     </div>
     ${toursPaginationHtml(page, totalPages) || `<div class="pagination" id="pagination"></div>`}
     <div class="seo-block">
