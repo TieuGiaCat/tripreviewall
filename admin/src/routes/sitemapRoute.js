@@ -4,6 +4,7 @@ const { SITE_URL } = require("../siteConfig");
 const { ISLANDS } = require("../ssr/islands");
 const { TOURS_PER_PAGE } = require("../ssr/listingTemplates");
 const { isTourIndexable } = require("../lib/tourIndexing");
+const { normalizeOperator, toursForOperator, isOperatorIndexable } = require("../lib/operators");
 
 
 // Static pages that always exist, independent of DB content.
@@ -32,6 +33,7 @@ async function generateSitemap(req, res) {
   let tourRows = [];
   let allTourCount = 0;
   let postRows = [];
+  let operatorEntries = [];
   try {
     const toursResult = await query(`SELECT slug, updated_at, data FROM tours WHERE status = 'published'`);
     allTourCount = toursResult.rows.length;
@@ -39,6 +41,14 @@ async function generateSitemap(req, res) {
     tourRows = toursResult.rows.filter(isTourIndexable);
     const postsResult = await query(`SELECT slug, updated_at FROM posts WHERE status = 'published'`);
     postRows = postsResult.rows;
+    try {
+      const { toPublicShape } = require("./publicApi");
+      const ops = (await query(`SELECT slug, status, updated_at, data FROM operators WHERE status = 'published'`)).rows.map(normalizeOperator);
+      const allTours = toursResult.rows.map((r) => toPublicShape({ ...r, island: null, price_from: null }));
+      operatorEntries = ops.filter((op) => isOperatorIndexable(op, toursForOperator(op, allTours, ops).length));
+    } catch (err) {
+      if (err.code !== "42P01") console.error("[sitemap] operators query failed:", err.message);
+    }
   } catch (err) {
     console.error("[sitemap] query failed:", err.message);
     // Fall through and still emit the static pages — a partial sitemap
@@ -50,6 +60,8 @@ async function generateSitemap(req, res) {
     ...Array.from({ length: Math.max(0, Math.ceil(allTourCount / TOURS_PER_PAGE) - 1) }, (_, i) => urlEntry(`${SITE_URL}/tours/page/${i + 2}`, null, "0.5")),
     ...tourRows.map((t) => urlEntry(`${SITE_URL}/tours/${t.slug}`, t.updated_at, "0.8")),
     ...postRows.map((p) => urlEntry(`${SITE_URL}/blog/${p.slug}`, p.updated_at, "0.6")),
+    ...(operatorEntries.length ? [urlEntry(`${SITE_URL}/operators`, null, "0.6")] : []),
+    ...operatorEntries.map((op) => urlEntry(`${SITE_URL}/operators/${op.slug}`, op.updatedAt, "0.8")),
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

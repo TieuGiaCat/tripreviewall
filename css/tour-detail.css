@@ -249,3 +249,7 @@
 .detail-main .comparison-table th, .detail-main .comparison-table td { border-bottom: 1px solid var(--color-border); text-align: left; }
 .detail-main .comparison-table thead th { background: var(--color-bg); color: var(--color-text-muted); font-size: var(--text-meta); font-weight: 500; }
 .detail-main .comparison-table tr:last-child td { border-bottom: none; }
+
+/* Company line under the tour title (operator record, see ssr/operatorTemplate.js). */
+.operator-strip { font-size: var(--text-meta); color: var(--color-text-muted); margin: 8px 0 0; line-height: 1.5; }
+.operator-strip a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }

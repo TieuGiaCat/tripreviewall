@@ -17,6 +17,7 @@ const leadsRoutes = require("./routes/leadsRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const publicLeadRoutes = require("./routes/publicLeadRoutes");
 const destinationsRoutes = require("./routes/destinationsRoutes");
+const operatorsRoutes = require("./routes/operatorsRoutes");
 const authorsRoutes = require("./routes/authorsRoutes");
 const mediaRoutes = require("./routes/mediaRoutes");
 const usersRoutes = require("./routes/usersRoutes");
@@ -362,6 +363,18 @@ async function routeRequest(req, res) {
   }
   if (method === "POST" && pathname === "/admin/settings/site-info") {
     return settingsRoutes.saveSiteInfoSettings(req, res, session);
+  }
+
+  // ---- Operators (companies / shows / venues) ----
+  if (method === "GET" && pathname === "/admin/operators") return operatorsRoutes.listOperators(req, res, session);
+  if (pathname === "/admin/operators/new") {
+    if (method === "GET") return operatorsRoutes.newOperatorForm(req, res, session);
+    if (method === "POST") return operatorsRoutes.saveOperator(req, res, session, null);
+  }
+  const opEditMatch = pathname.match(/^\/admin\/operators\/([0-9a-f-]{36})\/edit$/);
+  if (opEditMatch) {
+    if (method === "GET") return operatorsRoutes.editOperatorForm(req, res, session, opEditMatch[1]);
+    if (method === "POST") return operatorsRoutes.saveOperator(req, res, session, opEditMatch[1]);
   }
 
   // ---- Destinations ----

@@ -13,10 +13,13 @@ const { PAGES_DIR } = require("../siteConfig");
 const { parsePageSource, renderStaticPage } = require("./pageTemplate");
 const { assetV } = require("./assetVersion");
 const { isTourIndexable } = require("../lib/tourIndexing");
+const { normalizeOperator, operatorForTour, toursForOperator, hasPage, isOperatorIndexable } = require("../lib/operators");
+const { renderOperatorPageHtml, renderOperatorsHubHtml } = require("./operatorTemplate");
 
 const { SITE_ROOT } = require("../siteConfig");
 const TOURS_DIR = path.join(SITE_ROOT, "tours");
 const POSTS_DIR = path.join(SITE_ROOT, "blog");
+const OPERATORS_DIR = path.join(SITE_ROOT, "operators");
 
 // A generated file's name is `<slug>.html`. These two filenames are the
 // generic dynamic templates that already live in the same folders — never
@@ -173,8 +176,85 @@ function pickSimilarTours(slug, islandTours) {
   return out;
 }
 
-/** Writes/updates the static file for a published tour. No-ops silently if SITE_ROOT isn't configured yet. */
-async function generateTourFile(tourRow) {
+/* ---- Operators (company / venue pages) ----
+   Published operators, normalized. An older DB without the table (migration
+   006 not applied) simply has none. */
+async function loadPublishedOperators() {
+  try {
+    const r = await query(`SELECT slug, status, updated_at, data FROM operators WHERE status = 'published'`);
+    return r.rows.map(normalizeOperator);
+  } catch (err) {
+    if (err.code !== "42P01") console.error("[ssr] could not load operators:", err.message);
+    return [];
+  }
+}
+
+/** { op, hasPage, siblings } for a tour page, or null. allTours = published tours (public shape). */
+function operatorContextFor(tour, operators, allTours) {
+  const op = operatorForTour(tour, operators);
+  if (!op) return null;
+  const mine = toursForOperator(op, allTours, operators);
+  return { op, hasPage: hasPage(op), siblings: mine.filter((t) => t.slug !== tour.slug) };
+}
+
+function operatorFilePath(slug) {
+  return path.join(OPERATORS_DIR, `${slug}.html`);
+}
+
+/**
+ * Writes every published company/venue page plus the /operators hub, and
+ * removes pages of operators that were unpublished or changed type.
+ */
+async function writeOperatorPages(allTours, operators) {
+  operators = operators || (await loadPublishedOperators());
+  const entries = [];
+  for (const op of operators.filter(hasPage)) {
+    const tours = toursForOperator(op, allTours, operators);
+    const indexable = isOperatorIndexable(op, tours.length);
+    await writePage(operatorFilePath(op.slug), await injectTracking(renderOperatorPageHtml(op, tours, { indexable })));
+    entries.push({ op, tourCount: tours.length, indexable });
+  }
+  const keep = new Set(entries.map((e) => `${e.op.slug}.html`));
+  try {
+    for (const f of await fs.promises.readdir(OPERATORS_DIR)) {
+      if (f.endsWith(".html") && !keep.has(f)) await removeFile(path.join(OPERATORS_DIR, f), `old operator page ${f}`);
+    }
+  } catch (err) { /* no folder yet */ }
+  if (entries.length) await writePage(path.join(SITE_ROOT, "operators.html"), await injectTracking(renderOperatorsHubHtml(entries)));
+  else await removeFile(path.join(SITE_ROOT, "operators.html"), "operators hub");
+  return entries;
+}
+
+/**
+ * After an operator is saved or (un)published: its page, the hub and the pages
+ * of every tour it covers (company strip, breadcrumb, "More from").
+ */
+async function regenerateOperator(slug) {
+  const errors = [];
+  try {
+    await ensureSiteInfo();
+    const tr = await query(`SELECT slug, status, island, price_from, data FROM tours WHERE status = 'published'`);
+    const allTours = tr.rows.map(toPublicShape);
+    const operators = await loadPublishedOperators();
+    await writeOperatorPages(allTours, operators);
+    let row = null;
+    try { row = (await query(`SELECT slug, status, updated_at, data FROM operators WHERE slug = $1`, [slug])).rows[0]; } catch (e) { /* table missing */ }
+    const op = row ? normalizeOperator(row) : null;
+    const byOp = op ? toursForOperator(op, allTours, [op, ...operators.filter((o) => o.slug !== op.slug)]).map((t) => t.slug) : [];
+    for (const r of tr.rows.filter((x) => byOp.includes(x.slug))) {
+      const g = await generateTourFile(r, { operators, allTours });
+      if (g && !g.ok) errors.push(g.error);
+    }
+    return { ok: errors.length === 0, errors, tourPages: byOp.length };
+  } catch (err) {
+    console.error("[ssr] regenerateOperator failed:", err.message);
+    return { ok: false, errors: [`Operator pages could not be rebuilt: ${err.message}`] };
+  }
+}
+
+/** Writes/updates the static file for a published tour. No-ops silently if SITE_ROOT isn't configured yet.
+ *  `preload` ({ operators, allTours }) lets a full rebuild skip the per-tour queries. */
+async function generateTourFile(tourRow, preload) {
   await ensureSiteInfo();
   if (isReservedSlug(tourRow.slug)) {
     console.error(`[ssr] Refusing to generate a tour file for reserved slug "${tourRow.slug}".`);
@@ -194,7 +274,19 @@ async function generateTourFile(tourRow) {
       console.error("[ssr] Could not load similar tours:", err.message);
     }
 
-    let html = renderTourPageHtml(tour, similar);
+    let opCtx = null;
+    try {
+      const operators = preload ? preload.operators : await loadPublishedOperators();
+      if (operators.length && operatorForTour(tour, operators)) {
+        const allTours = preload ? preload.allTours
+          : (await query(`SELECT slug, island, price_from, data FROM tours WHERE status = 'published'`)).rows.map(toPublicShape);
+        opCtx = operatorContextFor(tour, operators, allTours);
+      }
+    } catch (err) {
+      console.error("[ssr] Could not load the tour's operator:", err.message);
+    }
+
+    let html = renderTourPageHtml(tour, similar, opCtx);
     html = await injectTracking(html);
     await writePage(tourFilePath(tourRow.slug), html);
     return { ok: true };
@@ -414,6 +506,7 @@ async function rebuildListingPages() {
       await writePage(path.join(SITE_ROOT, "destinations", `${isl.slug}.html`), html);
     }
 
+    await writeOperatorPages(allTours);
     await generateStaticPages(allTours, allPosts);
     // Page SEO overrides are applied inside writePage().
   } catch (err) {
@@ -432,8 +525,9 @@ async function rebuildListingPages() {
 async function regenerateAllPages() {
   const errors = [];
   const toursResult = await query(`SELECT slug, status, island, price_from, data FROM tours WHERE status = 'published'`);
+  const preload = { operators: await loadPublishedOperators(), allTours: toursResult.rows.map(toPublicShape) };
   for (const row of toursResult.rows) {
-    const r = await generateTourFile(row);
+    const r = await generateTourFile(row, preload);
     if (r && !r.ok) errors.push(r.error);
   }
   const postsResult = await query(
@@ -459,5 +553,6 @@ module.exports = {
   whenIdle,
   generateTourFile, removeTourFile, generatePostFile, removePostFile,
   isReservedSlug, regenerateListingPages, regenerateAllPages, generateStaticPages, SITE_ROOT,
+  regenerateOperator, writeOperatorPages, operatorContextFor, loadPublishedOperators,
   gateForConsent, CONSENT_DEFAULTS, pickSimilarTours,
 };

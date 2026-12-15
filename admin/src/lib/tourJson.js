@@ -53,7 +53,7 @@ const CONTENT_SPEC = {
   updatedOn: "string",
 };
 const DATA_SPEC = {
-  name: "string", company: "string", contactPhone: "string?", contactEmail: "string?",
+  name: "string", company: "string", operatorSlug: "string?", contactPhone: "string?", contactEmail: "string?",
   city: "string", tourType: "string", durationLabel: "string", fareharborShortname: "string",
   fareharborRegularLink: "string", fareharborCalendarScript: "string", fareharborItemId: "string?",
   editorsPick: "boolean", highlights: "strings", fullDescription: "string",
@@ -248,4 +248,4 @@ function diffTour(existingRow, next) {
   return out;
 }
 
-module.exports = { SCHEMA_VERSION, DATA_SPEC, CONTENT_SPEC, validateTourJson, mergeTourData, diffTour, DEFAULT_DATA };
+module.exports = { SCHEMA_VERSION, DATA_SPEC, CONTENT_SPEC, validateTourJson, mergeTourData, diffTour, DEFAULT_DATA, checkSpec, allStrings, THEME, COMPLAINT };

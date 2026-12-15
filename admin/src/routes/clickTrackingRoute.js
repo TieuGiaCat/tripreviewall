@@ -123,7 +123,7 @@ async function classifyClick(req, { source, slug, platform }) {
 }
 
 /**
- * Records one click. source: "tour" | "article" | "landing"; slug is the tour
+ * Records one click. source: "tour" | "article" | "landing" | "operator"; slug is the tour
  * slug (tour, landing) or the article slug (article).
  */
 async function recordClick(req, { source, slug, platform }) {
@@ -161,7 +161,8 @@ async function trackClick(req, res, urlObj) {
     return;
   }
 
-  await recordClick(req, { source: "tour", slug: tourSlug, platform });
+  // src=operator: the button was on a company page (/operators/<slug>), slug is still the tour's.
+  await recordClick(req, { source: urlObj.searchParams.get("src") === "operator" ? "operator" : "tour", slug: tourSlug, platform });
 
   res.writeHead(302, { Location: destination, "X-Robots-Tag": "noindex", "Cache-Control": "no-store" });
   res.end();
