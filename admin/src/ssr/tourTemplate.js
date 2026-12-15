@@ -11,6 +11,8 @@ const { currentSiteInfo } = require("../lib/siteInfo");
 const tc = require("./tourContent");
 const { ratingSources } = require("../lib/tourRating");
 const { isTourIndexable } = require("../lib/tourIndexing");
+const { trackingUrl, bookingOptions } = require("./tourLinks");
+const { isCompanyWideRating } = require("../lib/operators");
 
 /**
  * Platform cards for the "Review" tab — Admin tab 2 platforms if any were
@@ -212,23 +214,6 @@ function verdictCtaHref(tour) {
   return o ? trackingUrl(tour.slug, o.key, o.url) : "";
 }
 
-function trackingUrl(tourSlug, platform, realUrl) {
-  return `/api/track-click?tour=${encodeURIComponent(tourSlug)}&platform=${platform}&url=${encodeURIComponent(realUrl)}`;
-}
-
-/** Every booking option that is switched on for this tour, FareHarbor first. */
-function bookingOptions(tour) {
-  const bl = tour.bookingLinks || {};
-  const list = [];
-  if ((!bl.fareharbor || bl.fareharbor.show !== false) && tour.fareharborRegularLink) {
-    list.push({ key: "fareharbor", label: "FareHarbor", note: "Operator's own booking system — no third-party markup", url: tour.fareharborRegularLink });
-  }
-  [["viator", "Viator"], ["getyourguide", "GetYourGuide"], ["tripadvisor", "TripAdvisor"]].forEach(([key, label]) => {
-    if (bl[key] && bl[key].show && bl[key].url) list.push({ key, label, note: "Book on " + label, url: bl[key].url });
-  });
-  return list;
-}
-
 /** Sticky bottom bar on phones/tablets + a bottom sheet listing every booking site. */
 function mobileBookingHtml(tour) {
   const options = bookingOptions(tour);
@@ -307,7 +292,24 @@ function bookingSidebarHtml(tour) {
     </aside>`;
 }
 
-function jsonLd(tour) {
+/**
+ * The operator a tour belongs to, as the generator passes it:
+ *   { op: normalized operator (published), hasPage: bool, siblings: [other published tours of the operator] }
+ * or null when the tour's company has no published operator record.
+ */
+function operatorStripHtml(tour, ctx) {
+  if (!ctx || !ctx.op) return "";
+  const op = ctx.op;
+  const name = ctx.hasPage ? `<a href="/operators/${esc(op.slug)}">${esc(op.name)}</a>` : esc(op.name);
+  const r = op.ratings[0];
+  const bits = [];
+  if (r && r.rating != null) bits.push(`${Number(r.rating).toFixed(1)} on ${esc(r.platform)}${r.count ? ` from ${Number(r.count).toLocaleString("en-US")} reviews` : ""} across the company`);
+  const total = (ctx.siblings || []).length + 1;
+  if (ctx.hasPage && total > 1) bits.push(`<a href="/operators/${esc(op.slug)}#compare">compare its ${total} tours</a>`);
+  return `<p class="operator-strip">By ${name}${bits.length ? ` · ${bits.join(" · ")}` : ""}</p>`;
+}
+
+function jsonLd(tour, ctx) {
   // TouristTrip (not Product): this site reviews tours, it doesn't sell them,
   // so Product/Offer triggers Google's Merchant listing requirements (return
   // policy, shipping, availability) that can never apply here.
@@ -323,7 +325,9 @@ function jsonLd(tour) {
     description: ((tour.content && tour.content.overview && tour.content.overview.verdictSnippet) || tour.fullDescription || "").slice(0, 300).replace(/\s+\S*$/, ""),
     image: tour.gallery && tour.gallery[0] ? absUrl(tour.gallery[0]) : undefined,
     touristType: tour.tourType || undefined,
-    provider: tour.company ? { "@type": "Organization", name: tour.company } : undefined,
+    provider: ctx && ctx.op
+      ? { "@type": "Organization", name: ctx.op.name, ...(ctx.hasPage ? { "@id": `${SITE_URL}/operators/${ctx.op.slug}#org`, url: `${SITE_URL}/operators/${ctx.op.slug}` } : {}) }
+      : (tour.company ? { "@type": "Organization", name: tour.company } : undefined),
     offers: tour.priceFrom ? { "@type": "Offer", price: String(tour.priceFrom), priceCurrency: "USD" } : undefined,
   };
   const breadcrumb = {
@@ -331,7 +335,9 @@ function jsonLd(tour) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-      { "@type": "ListItem", position: 2, name: "Hawaii Tours", item: `${SITE_URL}/tours` },
+      ...(ctx && ctx.op && ctx.hasPage
+        ? [{ "@type": "ListItem", position: 2, name: ctx.op.name, item: `${SITE_URL}/operators/${ctx.op.slug}` }]
+        : [{ "@type": "ListItem", position: 2, name: "Hawaii Tours", item: `${SITE_URL}/tours` }]),
       { "@type": "ListItem", position: 3, name: tour.title },
     ],
   };
@@ -344,7 +350,11 @@ function jsonLd(tour) {
  * `similarTours` — an array of up to 6 tour objects (same shape), already
  * fetched by the caller (see ssr/generator.js) from the same island.
  */
-function renderTourPageHtml(tour, similarTours) {
+function renderTourPageHtml(tour, similarTours, operatorCtx) {
+  const opCtx = operatorCtx && operatorCtx.op ? operatorCtx : null;
+  const siblings = (opCtx && opCtx.siblings) || [];
+  const siblingSlugs = new Set(siblings.map((t) => t.slug));
+  similarTours = (similarTours || []).filter((t) => !siblingSlugs.has(t.slug));
   const canonical = `${SITE_URL}/tours/${tour.slug}`;
   const pageTitle = tour.metaTitle || `${tour.title} — ${tour.company}`;
   // A meta title that already ends with the brand ("… | TripReviewAll") is used as-is.
@@ -372,7 +382,7 @@ ${heroImg ? `<meta property="og:image" content="${esc(absUrl(imgUrl(heroImg, 120
 <meta name="twitter:title" content="${esc(socialTitle)}">
 <meta name="twitter:description" content="${esc(metaDesc)}">
 ${heroImg ? `<meta name="twitter:image" content="${esc(absUrl(imgUrl(heroImg, 1200)))}">` : ""}
-${jsonLd(tour)}
+${jsonLd(tour, opCtx)}
 ${heroImg ? `<link rel="preload" as="image" href="${esc(imgUrl(heroImg, 800))}"${imgSrcset(heroImg, HERO_WIDTHS) ? ` imagesrcset="${esc(imgSrcset(heroImg, HERO_WIDTHS))}" imagesizes="${HERO_SIZES}"` : ""} fetchpriority="high">` : ""}
 ${headBoilerplate(["tour-detail"])}
 </head>
@@ -384,7 +394,7 @@ ${siteHeader()}
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a><span class="sep">/</span>
-      <a href="/tours">Hawaii Tours</a><span class="sep">/</span>
+      ${opCtx && opCtx.hasPage ? `<a href="/operators/${esc(opCtx.op.slug)}">${esc(opCtx.op.name)}</a>` : `<a href="/tours">Hawaii Tours</a>`}<span class="sep">/</span>
       <span class="current">${esc(tour.title)}</span>
     </nav>
 
@@ -397,9 +407,11 @@ ${siteHeader()}
       <div class="detail-rating-row">
         <a href="#tab-review" class="detail-rating-link" data-tab-link="tab-review">
           ${tourRatingInnerHtml(tour)}${ratingsBySourceForDisplay(tour).length > 1 ? `
-          <span class="count">· see all ${ratingsBySourceForDisplay(tour).length} sources</span>` : ""}
+          <span class="count">· see all ${ratingsBySourceForDisplay(tour).length} sources</span>` : ""}${isCompanyWideRating(tour, opCtx && opCtx.op) ? `
+          <span class="count">· company-wide score, all ${esc(opCtx.op.name)} tours</span>` : ""}
         </a>
       </div>
+      ${operatorStripHtml(tour, opCtx)}
     </div>
 
     <div class="gallery">
@@ -464,6 +476,15 @@ ${siteHeader()}
 
       ${bookingSidebarHtml(tour)}
     </div>
+
+    ${siblings.length ? `
+    <section class="section" style="padding-top:0;">
+      <h2 class="detail-section-title">More from ${esc(opCtx.op.name)}</h2>
+      <div class="similar-tours-scroll">
+        ${siblings.map((t) => tourCardHtml(t, "../", "")).join("")}
+      </div>
+      ${opCtx.hasPage ? `<p style="margin-top:16px;"><a href="/operators/${esc(opCtx.op.slug)}#compare">Compare every ${esc(opCtx.op.name)} tour side by side →</a></p>` : ""}
+    </section>` : ""}
 
     <section class="section" style="padding-top:0;">
       <h2 class="detail-section-title">Similar tours on ${esc(tour.island)}</h2>

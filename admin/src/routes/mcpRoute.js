@@ -194,7 +194,7 @@ const TOOLS = [
         group_by: { type: "string", enum: ["tour", "post", "platform", "day", "tour_platform", "source", "flag"], default: "tour" },
         tour_slug: { type: "string", description: "Only clicks for this tour (tour page and its landing page)." },
         platform: { type: "string", enum: ["fareharbor", "tripadvisor", "getyourguide", "viator"] },
-        source: { type: "string", enum: ["tour", "article", "landing"], description: "Only clicks from tour pages, articles or ad landing pages." },
+        source: { type: "string", enum: ["tour", "article", "landing", "operator"], description: "Only clicks from tour pages, articles, ad landing pages or company pages." },
         include_flagged: { type: "boolean", default: false, description: "Also count clicks flagged as bot/burst/repeat/unknown." },
         limit: { type: "integer", minimum: 1, maximum: 500, default: 50 },
       },
@@ -281,6 +281,124 @@ const TOOLS = [
       const r = await db.query(`SELECT user_email, action, target_type, target_id, summary, created_at FROM audit_log ${w}
                                 ORDER BY created_at DESC LIMIT ${clampInt(a.limit, 30, 1, 100)}`, params);
       return { entries: r.rows.map((e) => ({ ...e, created_at: iso(e.created_at) })) };
+    },
+  },
+  {
+    name: "list_operators",
+    title: "List operators (companies)",
+    description: "List tour companies, shows and venues (operators) with page type, status, and how many tours join each. Company and venue operators have a public page at /operators/<slug>.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: { status: { type: "string", enum: ["draft", "published"] } } },
+    async run(a) {
+      const { normalizeOperator, toursForOperator, hasPage } = require("../lib/operators");
+      let rows;
+      try { rows = (await db.query(`SELECT slug, status, updated_at, data FROM operators ${a.status ? "WHERE status = $1" : ""} ORDER BY slug`, a.status ? [a.status] : [])).rows; }
+      catch (e) { if (e.code === "42P01") throw new ToolError("The operators table does not exist yet. Run npm run migrate on the server."); throw e; }
+      const tours = (await db.query(`SELECT slug, status, data FROM tours`)).rows.map((r) => ({ slug: r.slug, status: r.status, company: (r.data || {}).company || "", operatorSlug: (r.data || {}).operatorSlug || "", priceFrom: null }));
+      const ops = rows.map(normalizeOperator);
+      return {
+        operators: ops.map((op) => {
+          const mine = toursForOperator(op, tours, ops);
+          return {
+            slug: op.slug, name: op.name, pageType: op.pageType, status: op.status, island: op.island,
+            tours: mine.length, publishedTours: mine.filter((t) => t.status === "published").length,
+            url: op.status === "published" && hasPage(op) ? `${siteUrl()}/operators/${op.slug}` : null, updatedAt: iso(op.updatedAt),
+          };
+        }),
+      };
+    },
+  },
+  {
+    name: "get_operator",
+    title: "Get one operator",
+    description: "Full operator record by slug (as an importable operator JSON) plus the tours that join it. Use updatedAt as expected_updated_at when importing changes.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
+    async run(a) {
+      const { normalizeOperator, toursForOperator } = require("../lib/operators");
+      let row;
+      try { row = (await db.query(`SELECT slug, status, updated_at, published_at, data FROM operators WHERE slug = $1`, [str(a.slug)])).rows[0]; }
+      catch (e) { if (e.code === "42P01") throw new ToolError("The operators table does not exist yet. Run npm run migrate on the server."); throw e; }
+      if (!row) throw new ToolError(`No operator with slug "${str(a.slug)}". Use list_operators.`);
+      const op = normalizeOperator(row);
+      const tours = (await db.query(`SELECT slug, status, price_from, data FROM tours`)).rows
+        .map((r) => ({ slug: r.slug, status: r.status, name: (r.data || {}).name || r.slug, company: (r.data || {}).company || "", operatorSlug: (r.data || {}).operatorSlug || "", priceFrom: r.price_from != null ? Number(r.price_from) : null }));
+      return {
+        status: row.status, updatedAt: iso(row.updated_at), publishedAt: iso(row.published_at),
+        operatorJson: { schemaVersion: 1, slug: row.slug, data: row.data || {} },
+        tours: toursForOperator(op, tours, [op]).map((t) => ({ slug: t.slug, name: t.name, status: t.status, priceFrom: t.priceFrom })),
+      };
+    },
+  },
+  {
+    name: "check_operator_json",
+    title: "Check operator JSON (dry run)",
+    description: "Validate a <slug>.operator.json (schemaVersion, slug, data: name, pageType company|venue|show|single, ratings, review, tours, compareColumns, chooser, policies, faq, contact, sources, seo, marketing) and report errors, warnings, changed fields and which tours join it. Writes nothing. Always run before import_operator_json.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: { operator_json: { type: "string" } }, required: ["operator_json"] },
+    async run(a) {
+      const { prepareOperator } = require("../lib/operatorStore");
+      const p = await prepareOperator(jsonText(a.operator_json));
+      return {
+        ok: p.errors.length === 0, errors: p.errors, warnings: p.warnings,
+        ...(p.doc ? { slug: p.doc.slug, action: p.existing ? "update" : "create", currentStatus: p.existing ? p.existing.status : null,
+          expectedUpdatedAt: p.existing ? iso(p.existing.updated_at) : "", changes: p.changes, matchedTours: p.matchedTours, hasPublicPage: p.hasPublicPage } : {}),
+      };
+    },
+  },
+  {
+    name: "import_operator_json",
+    title: "Import operator JSON",
+    description: "Create an operator, or replace the data of the operator with the same slug. A new operator is saved as Draft; with publish: true it goes live (company/venue page at /operators/<slug> and the company strip on its tour pages). Updating a published operator rebuilds its live pages right away, so show the owner the check_operator_json result and get their OK first.",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        operator_json: { type: "string" },
+        expected_updated_at: { type: "string", description: "expectedUpdatedAt from check_operator_json (empty string for a new operator)." },
+        publish: { type: "boolean", default: false },
+      },
+      required: ["operator_json"],
+    },
+    async run(a) {
+      const { prepareOperator, writeOperator, setOperatorStatus } = require("../lib/operatorStore");
+      const { regenerateOperator } = require("../ssr/generator");
+      const { logAudit } = require("../auditLog");
+      const p = await prepareOperator(jsonText(a.operator_json));
+      if (p.errors.length) throw new ToolError(`Nothing was imported. Errors:\n- ${p.errors.join("\n- ")}`);
+      const nowStamp = p.existing ? iso(p.existing.updated_at) : "";
+      if (a.expected_updated_at !== undefined && str(a.expected_updated_at) !== nowStamp) throw new ToolError("The operator changed (or was created) after it was checked. Run check_operator_json again. Nothing was imported.");
+      let created = false;
+      if (p.changes.length) ({ created } = await writeOperator(p));
+      let status = p.existing ? p.existing.status : "draft";
+      if (a.publish === true && status !== "published") { await setOperatorStatus(p.doc.slug, "published"); status = "published"; }
+      await logAudit(MCP_USER, created ? "create" : "update", "operator", p.doc.slug, `Claude (MCP) imported operator "${p.doc.data.name}" (${p.changes.length} field changes, ${status})`);
+      const out = { imported: p.changes.length > 0, action: created ? "created" : "updated", status, slug: p.doc.slug, fieldsChanged: p.changes, warnings: p.warnings, matchedTours: p.matchedTours };
+      if (status === "published") {
+        const g = await regenerateOperator(p.doc.slug);
+        Object.assign(out, { url: p.hasPublicPage ? `${siteUrl()}/operators/${p.doc.slug}` : null, tourPagesRebuilt: g.tourPages || 0, pageProblems: g.errors });
+      }
+      return out;
+    },
+  },
+  {
+    name: "set_operator_status",
+    title: "Publish or unpublish an operator",
+    description: "Publish an operator (company/venue page goes live at /operators/<slug>; its tours get the company strip) or switch it back to Draft (page removed, strips gone). Confirm with the owner before changing what is live.",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    inputSchema: { type: "object", properties: { slug: { type: "string" }, status: { type: "string", enum: ["published", "draft"] } }, required: ["slug", "status"] },
+    async run(a) {
+      if (!["published", "draft"].includes(a.status)) throw new ToolError("status must be published or draft.");
+      const { setOperatorStatus } = require("../lib/operatorStore");
+      const { regenerateOperator } = require("../ssr/generator");
+      const { logAudit } = require("../auditLog");
+      let row;
+      try { row = await setOperatorStatus(str(a.slug), a.status); }
+      catch (e) { if (e.code === "42P01") throw new ToolError("The operators table does not exist yet. Run npm run migrate on the server."); throw e; }
+      if (!row) throw new ToolError(`No operator with slug "${str(a.slug)}".`);
+      const g = await regenerateOperator(row.slug);
+      await logAudit(MCP_USER, "update", "operator", row.slug, `Claude (MCP) ${a.status === "published" ? "published" : "unpublished"} operator "${(row.data && row.data.name) || row.slug}"`);
+      return { status: row.status, tourPagesRebuilt: g.tourPages || 0, pageProblems: g.errors };
     },
   },
   {
@@ -662,7 +780,7 @@ async function handleMessage(msg) {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "tripreviewall-admin", title: "Tripreviewall Admin", version: "0.1.0" },
-        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Nothing can be deleted through this connector. search_console_*, analytics_* and the read google_ads_* tools read Google Search Console, GA4 and Google Ads data. Google Ads write tools (google_ads_create_search_campaign, google_ads_set_status, google_ads_set_campaign_budget, google_ads_mutate) default to validate_only: true (dry run); new campaigns are always PAUSED; nothing can be removed. Turning ads ON (ENABLED) spends the owner's money: only with the owner's explicit OK, passed as owner_approved: true.",
+        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json, and check_operator_json before import_operator_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Nothing can be deleted through this connector. search_console_*, analytics_* and the read google_ads_* tools read Google Search Console, GA4 and Google Ads data. Google Ads write tools (google_ads_create_search_campaign, google_ads_set_status, google_ads_set_campaign_budget, google_ads_mutate) default to validate_only: true (dry run); new campaigns are always PAUSED; nothing can be removed. Turning ads ON (ENABLED) spends the owner's money: only with the owner's explicit OK, passed as owner_approved: true.",
       });
     }
     case "ping": return ok({});

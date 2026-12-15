@@ -179,6 +179,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .alert { padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 16px; border: 1px solid; }
 .alert-error { background: #FBF1EE; border-color: rgba(166, 58, 44, 0.35); color: var(--color-error); }
 .alert-success { background: #EFF5F1; border-color: rgba(63, 107, 84, 0.35); color: var(--color-positive); }
+.alert-warning { background: #FBF6EA; border-color: rgba(150, 110, 30, 0.35); color: #6B5214; }
+.page-head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 /* Comparison table preview inside the Quill editor (Blog Posts) */
 .ql-comparison-table-wrapper { margin: 12px 0; }
