@@ -131,12 +131,12 @@ const TOOLS = [
   {
     name: "list_posts",
     title: "List blog posts",
-    description: "List blog articles (drafts and published) with category, topic/island, format, focus keyphrase and last update.",
+    description: "List blog articles (draft, scheduled and published) with category, topic/island, format, focus keyphrase and last update. For a scheduled post, scheduledFor is when it goes live.",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
       properties: {
-        status: { type: "string", enum: ["draft", "published"] },
+        status: { type: "string", enum: ["draft", "scheduled", "published"] },
         category: { type: "string" },
         search: { type: "string", description: "Text found in the title or slug." },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
@@ -160,7 +160,7 @@ const TOOLS = [
         posts: rows.rows.map((r) => ({
           slug: r.slug, title: r.title || r.slug, status: r.status, category: r.category, topic: r.island_tag,
           contentFormat: r.content_format, focusKeyphrase: r.keyphrase, url: r.status === "published" ? `${siteUrl()}/blog/${r.slug}` : null,
-          updatedAt: iso(r.updated_at), publishedAt: iso(r.published_at),
+          updatedAt: iso(r.updated_at), publishedAt: r.status === "scheduled" ? null : iso(r.published_at), ...scheduledFields(r),
         })),
       };
     },
@@ -178,7 +178,24 @@ const TOOLS = [
       return {
         slug: p.slug, status: p.status, category: p.category, topic: p.island_tag, contentFormat: p.content_format,
         url: p.status === "published" ? `${siteUrl()}/blog/${p.slug}` : null, adminEditUrl: `${siteUrl()}/admin/posts/${p.id}/edit`,
-        updatedAt: iso(p.updated_at), publishedAt: iso(p.published_at), data: p.data || {},
+        updatedAt: iso(p.updated_at), publishedAt: p.status === "scheduled" ? null : iso(p.published_at), ...scheduledFields(p), data: p.data || {},
+      };
+    },
+  },
+  {
+    name: "get_publishing_schedule",
+    title: "Blog publishing schedule",
+    description: "The queue of scheduled blog posts (soonest first, with go-live times in UTC and Hawaii time) and the next free day for a new one. Posts go out at most one a day so the site doesn't publish in bursts.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const schedule = require("../lib/postSchedule");
+      const [queue, days] = await Promise.all([schedule.scheduledPosts(), schedule.takenDays()]);
+      const next = schedule.nextFreeSlot(days);
+      return {
+        scheduled: queue.map((r) => ({ slug: r.slug, title: r.title || r.slug, scheduledFor: iso(r.published_at), scheduledForHawaii: schedule.formatHst(r.published_at) })),
+        nextFreeSlot: iso(next), nextFreeSlotHawaii: schedule.formatHst(next),
+        rule: "One post a day at the daily slot (BLOG_PUBLISH_TIME, Hawaii time). The server publishes scheduled posts within a minute of their time.",
       };
     },
   },
@@ -471,7 +488,7 @@ const TOOLS = [
   {
     name: "create_post",
     title: "Create blog post",
-    description: "Create a new blog article. The body is HTML. Saved as Draft unless publish is true, which puts it live on tripreviewall.com/blog/<slug> right away. Get the owner's OK on the final text before publishing. The featured image is added in the admin.",
+    description: "Create a new blog article. The body is HTML. Saved as Draft unless publish is true, which puts it live on tripreviewall.com/blog/<slug> right away, or publish_at is given, which schedules it to go live later by itself (\"next\" = next free day, one post a day). Get the owner's OK on the final text before publishing or scheduling. The featured image is added in the admin or with add_image_from_url.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -491,6 +508,7 @@ const TOOLS = [
         author_name: { type: "string" },
         read_time_minutes: { type: "integer", minimum: 1, maximum: 120 },
         publish: { type: "boolean", default: false, description: "Publish right away (goes live)." },
+        publish_at: { type: "string", description: "Schedule instead of publishing now: \"next\" = the next day with no post yet, at the daily slot (7:00 AM Hawaii time by default), or a time such as \"2026-12-20T07:00\" (read as Hawaii time) or \"2026-12-20T17:00:00Z\". The post goes live by itself at that time, so get the owner's OK on the text first, as for publishing." },
       },
       required: ["title", "body_html"],
     },
@@ -505,6 +523,7 @@ const TOOLS = [
 
       const title = str(a.title);
       if (!title) throw new ToolError("title is required.");
+      if (a.publish === true && str(a.publish_at)) throw new ToolError("Give either publish: true (live now) or publish_at (scheduled), not both. Nothing was created.");
       if (!str(a.body_html)) throw new ToolError("body_html is required.");
       const slug = slugify(a.slug || title);
       if (!slug) throw new ToolError("Could not make a valid slug — pass one.");
@@ -519,6 +538,7 @@ const TOOLS = [
       const topic = cleanTopic(a.topic, topics);
       if (str(a.topic) && !topic) throw new ToolError(`Unknown topic "${str(a.topic)}". Active topics: ${topics.join(", ")}.`);
       const contentFormat = FORMATS.includes(a.content_format) ? a.content_format : "listicle";
+      const sched = str(a.publish_at) ? await resolvePublishAt(a.publish_at) : null;
 
       const form = {
         title, excerpt: a.excerpt, authorName: a.author_name, readTimeMinutes: a.read_time_minutes != null ? String(a.read_time_minutes) : "",
@@ -530,15 +550,17 @@ const TOOLS = [
       try {
         const r = await db.query(
           `INSERT INTO posts (slug, status, category, island_tag, content_format, published_at, created_by, data)
-           VALUES ($1, 'draft', $2, $3, $4, NULL, NULL, $5) RETURNING id`,
-          [slug, category, topic, contentFormat, JSON.stringify(data)]
+           VALUES ($1, $2, $3, $4, $5, $6, NULL, $7) RETURNING id`,
+          [slug, sched ? "scheduled" : "draft", category, topic, contentFormat, sched ? sched.date : null, JSON.stringify(data)]
         );
         id = r.rows[0].id;
       } catch (e) {
         throw new ToolError(e.code === "23505" ? `A post with slug "${slug}" already exists.` : `Database error: ${e.message}`);
       }
-      await logAudit(MCP_USER, "create", "post", slug, `Claude (MCP) created draft post "${title}"`);
-      const out = { created: true, status: "draft", slug, seo: data.seo || null, adminEditUrl: `${siteUrl()}/admin/posts/${id}/edit` };
+      await logAudit(MCP_USER, "create", "post", slug, sched
+        ? `Claude (MCP) created post "${title}", scheduled for ${sched.hawaii}`
+        : `Claude (MCP) created draft post "${title}"`);
+      const out = { created: true, status: sched ? "scheduled" : "draft", slug, seo: data.seo || null, adminEditUrl: `${siteUrl()}/admin/posts/${id}/edit`, ...(sched ? sched.out : {}) };
       if (a.publish === true) Object.assign(out, await setPostStatus(slug, "published"));
       return out;
     },
@@ -546,7 +568,7 @@ const TOOLS = [
   {
     name: "update_post",
     title: "Update blog post",
-    description: "Change fields of an existing blog article (only the fields given). If the post is live, the live page is rebuilt right away. Pass expected_updated_at (updatedAt from get_post) so a newer edit is never overwritten.",
+    description: "Change fields of an existing blog article (only the fields given). If the post is live, the live page is rebuilt right away. publish_at schedules a draft (or moves a scheduled post to a new time); a live post can't be scheduled. Pass expected_updated_at (updatedAt from get_post) so a newer edit is never overwritten.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: "object",
@@ -559,6 +581,7 @@ const TOOLS = [
         focus_keyphrase: { type: "string" }, meta_title: { type: "string" }, meta_description: { type: "string" },
         tags: { type: "array", items: { type: "string" } }, related_tour_slug: { type: "string" },
         author_name: { type: "string" }, read_time_minutes: { type: "integer", minimum: 1, maximum: 120 },
+        publish_at: { type: "string", description: "Schedule instead of publishing now: \"next\" = the next day with no post yet, at the daily slot (7:00 AM Hawaii time by default), or a time such as \"2026-12-20T07:00\" (read as Hawaii time) or \"2026-12-20T17:00:00Z\". The post goes live by itself at that time, so get the owner's OK on the text first, as for publishing." },
       },
       required: ["slug"],
     },
@@ -593,12 +616,20 @@ const TOOLS = [
         changed.push("topic");
       }
       if (a.content_format !== undefined) { if (!FORMATS.includes(a.content_format)) throw new ToolError("Unknown content_format."); format = a.content_format; changed.push("content_format"); }
+      let sched = null;
+      if (str(a.publish_at)) {
+        if (post.status === "published") throw new ToolError("This post is already live, so it can't be scheduled. Nothing was saved.");
+        sched = await resolvePublishAt(a.publish_at, post.id);
+        changed.push("publish_at");
+      }
       if (!changed.length) return { updated: false, message: "No fields given — nothing changed." };
       const scored = withSeoScores(data, post.slug, await usedKeyphrases(`post:${post.id}`));
-      await db.query(`UPDATE posts SET category = $1, island_tag = $2, content_format = $3, data = $4, updated_at = now() WHERE id = $5`,
-        [category, topic, format, JSON.stringify(scored), post.id]);
-      await logAudit(MCP_USER, "update", "post", post.slug, `Claude (MCP) updated post "${scored.title || post.slug}" (${changed.join(", ")})`);
-      const out = { updated: true, slug: post.slug, status: post.status, fieldsChanged: changed, seo: scored.seo || null };
+      const status = sched ? "scheduled" : post.status;
+      await db.query(`UPDATE posts SET category = $1, island_tag = $2, content_format = $3, data = $4, updated_at = now(),
+                      status = $6, published_at = CASE WHEN $6 = 'scheduled' AND $7::timestamptz IS NOT NULL THEN $7::timestamptz ELSE published_at END WHERE id = $5`,
+        [category, topic, format, JSON.stringify(scored), post.id, status, sched ? sched.date : null]);
+      await logAudit(MCP_USER, "update", "post", post.slug, `Claude (MCP) updated post "${scored.title || post.slug}" (${changed.join(", ")})${sched ? `, scheduled for ${sched.hawaii}` : ""}`);
+      const out = { updated: true, slug: post.slug, status, fieldsChanged: changed, seo: scored.seo || null, ...(sched ? sched.out : {}) };
       if (post.status === "published") Object.assign(out, await rebuildPost(post.slug));
       return out;
     },
@@ -617,11 +648,20 @@ const TOOLS = [
   {
     name: "set_post_status",
     title: "Publish or unpublish a blog post",
-    description: "Publish a blog article (goes live at tripreviewall.com/blog/<slug>, listing pages rebuilt) or switch it back to Draft (taken offline). Confirm with the owner before changing what is live.",
+    description: "Publish a blog article now (goes live at tripreviewall.com/blog/<slug>, listing pages rebuilt), schedule it (status scheduled + publish_at; goes live by itself then), or switch it back to Draft (taken offline, or taken out of the schedule). Confirm with the owner before changing what is live or scheduling.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    inputSchema: { type: "object", properties: { slug: { type: "string" }, status: { type: "string", enum: ["published", "draft"] } }, required: ["slug", "status"] },
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string" },
+        status: { type: "string", enum: ["published", "scheduled", "draft"] },
+        publish_at: { type: "string", description: "For status scheduled; defaults to \"next\". Schedule instead of publishing now: \"next\" = the next day with no post yet, at the daily slot (7:00 AM Hawaii time by default), or a time such as \"2026-12-20T07:00\" (read as Hawaii time) or \"2026-12-20T17:00:00Z\". The post goes live by itself at that time, so get the owner's OK on the text first, as for publishing." },
+      },
+      required: ["slug", "status"],
+    },
     async run(a) {
-      if (!["published", "draft"].includes(a.status)) throw new ToolError("status must be published or draft.");
+      if (!["published", "scheduled", "draft"].includes(a.status)) throw new ToolError("status must be published, scheduled or draft.");
+      if (a.status === "scheduled") return schedulePost(str(a.slug), a.publish_at);
       return setPostStatus(str(a.slug), a.status);
     },
   },
@@ -750,7 +790,11 @@ async function setPostStatus(slug, status) {
   const { removePostFile, regenerateListingPages } = require("../ssr/generator");
   const { logAudit } = require("../auditLog");
   const r = await db.query(
-    `UPDATE posts SET status = $2, published_at = CASE WHEN $2 = 'published' AND published_at IS NULL THEN now() ELSE published_at END, updated_at = now()
+    `UPDATE posts SET status = $2,
+       published_at = CASE WHEN $2 = 'published' AND (published_at IS NULL OR status = 'scheduled') THEN now()
+                           WHEN $2 = 'draft' AND status = 'scheduled' THEN NULL
+                           ELSE published_at END,
+       updated_at = now()
      WHERE slug = $1 RETURNING slug, data`, [slug, status]);
   if (!r.rows.length) throw new ToolError(`No post with slug "${slug}".`);
   let out;
@@ -758,6 +802,45 @@ async function setPostStatus(slug, status) {
   else { removePostFile(slug); const problems = []; genProblems(problems, await regenerateListingPages()); out = { url: null, pageProblems: problems }; }
   await logAudit(MCP_USER, "update", "post", slug, `Claude (MCP) ${status === "published" ? "published" : "unpublished"} post "${(r.rows[0].data && r.rows[0].data.title) || slug}"`);
   return { status, ...out };
+}
+
+/** scheduledFor fields for a post row that is scheduled. */
+function scheduledFields(r) {
+  if (r.status !== "scheduled") return {};
+  const { formatHst } = require("../lib/postSchedule");
+  return { scheduledFor: iso(r.published_at), scheduledForHawaii: formatHst(r.published_at) };
+}
+
+/** Reads publish_at ("next" or a time) into a future Date, with a same-day warning. */
+async function resolvePublishAt(value, postId = null) {
+  const schedule = require("../lib/postSchedule");
+  const parsed = schedule.parsePublishAt(value);
+  if (!parsed) throw new ToolError(`publish_at "${str(value)}" isn't a time. Use "next" or e.g. "2026-12-20T07:00" (Hawaii time). Nothing was saved.`);
+  const date = parsed.next ? schedule.nextFreeSlot(await schedule.takenDays(postId)) : parsed.date;
+  if (date.getTime() <= Date.now() + 60 * 1000) throw new ToolError(`publish_at ${iso(date)} has already passed. Use a later time, or publish now. Nothing was saved.`);
+  const other = await schedule.sameDayPost(date, postId);
+  const hawaii = schedule.formatHst(date);
+  return {
+    date, hawaii,
+    out: {
+      scheduledFor: iso(date), scheduledForHawaii: hawaii,
+      ...(other ? { sameDayWarning: `"${other.title || other.slug}" also goes out that day (${schedule.formatHst(other.published_at)}). Use publish_at "next" to keep one post a day.` } : {}),
+    },
+  };
+}
+
+async function schedulePost(slug, publishAt) {
+  const { removePostFile, regenerateListingPages } = require("../ssr/generator");
+  const { logAudit } = require("../auditLog");
+  const r = await db.query("SELECT id, status, data FROM posts WHERE slug = $1", [slug]);
+  if (!r.rows.length) throw new ToolError(`No post with slug "${slug}".`);
+  const post = r.rows[0];
+  const sched = await resolvePublishAt(str(publishAt) || "next", post.id);
+  await db.query("UPDATE posts SET status = 'scheduled', published_at = $2, updated_at = now() WHERE id = $1", [post.id, sched.date]);
+  const problems = [];
+  if (post.status === "published") { removePostFile(slug); genProblems(problems, await regenerateListingPages()); }
+  await logAudit(MCP_USER, "update", "post", slug, `Claude (MCP) scheduled post "${(post.data && post.data.title) || slug}" for ${sched.hawaii}${post.status === "published" ? " (taken offline until then)" : ""}`);
+  return { status: "scheduled", slug, ...sched.out, ...(post.status === "published" ? { note: "This post was live; it is offline until the scheduled time." } : {}), pageProblems: problems };
 }
 
 function siteUrl() { return (process.env.SITE_URL || "https://tripreviewall.com").replace(/\/+$/, ""); }
@@ -780,7 +863,7 @@ async function handleMessage(msg) {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "tripreviewall-admin", title: "Tripreviewall Admin", version: "0.1.0" },
-        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json, and check_operator_json before import_operator_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Nothing can be deleted through this connector. search_console_*, analytics_* and the read google_ads_* tools read Google Search Console, GA4 and Google Ads data. Google Ads write tools (google_ads_create_search_campaign, google_ads_set_status, google_ads_set_campaign_budget, google_ads_mutate) default to validate_only: true (dry run); new campaigns are always PAUSED; nothing can be removed. Turning ads ON (ENABLED) spends the owner's money: only with the owner's explicit OK, passed as owner_approved: true.",
+        instructions: "Admin data of tripreviewall.com, an honest Hawaii tour review site earning affiliate commission (FareHarbor 15%, Tripadvisor 8%, GetYourGuide 8%). Site content is US English. Read tools are safe. Run check_tour_json before import_tour_json, and check_operator_json before import_operator_json. Publishing (publish: true, set_*_status) changes the live site: show the owner what will go live and get their OK first. Scheduling a blog post (publish_at, set_post_status scheduled) puts it live later without another check, so it needs the same OK; use publish_at \"next\" to queue posts one a day (get_publishing_schedule shows the queue). Nothing can be deleted through this connector. search_console_*, analytics_* and the read google_ads_* tools read Google Search Console, GA4 and Google Ads data. Google Ads write tools (google_ads_create_search_campaign, google_ads_set_status, google_ads_set_campaign_budget, google_ads_mutate) default to validate_only: true (dry run); new campaigns are always PAUSED; nothing can be removed. Turning ads ON (ENABLED) spends the owner's money: only with the owner's explicit OK, passed as owner_approved: true.",
       });
     }
     case "ping": return ok({});

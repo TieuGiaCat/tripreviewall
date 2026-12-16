@@ -59,11 +59,11 @@ CREATE INDEX IF NOT EXISTS idx_tours_updated_at ON tours(updated_at DESC);
 CREATE TABLE IF NOT EXISTS posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   slug TEXT UNIQUE NOT NULL,
-  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'scheduled', 'published')),
   category TEXT,
   island_tag TEXT,
   content_format TEXT NOT NULL DEFAULT 'listicle' CHECK (content_format IN ('listicle', 'comparison', 'deep_dive_review', 'honest_take')),
-  published_at TIMESTAMPTZ,
+  published_at TIMESTAMPTZ,  -- for 'scheduled': the planned go-live time
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by UUID REFERENCES admin_users(id) ON DELETE SET NULL,
