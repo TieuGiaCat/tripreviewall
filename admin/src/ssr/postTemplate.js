@@ -244,8 +244,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      <a href="/blog">Blog</a><span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      <a href="/blog">Blog</a><span class="sep" aria-hidden="true">/</span>
       <span class="current">${esc(post.title)}</span>
     </nav>
 

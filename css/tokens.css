@@ -11,7 +11,7 @@
 
   /* Text */
   --color-text: #26313A;
-  --color-text-muted: #5C6670;
+  --color-text-muted: #48525B; /* 7.4:1 on ivory, 8:1 on white: muted lines stay readable as body text */
 
   /* Brand */
   --color-primary: #0B3B4F;

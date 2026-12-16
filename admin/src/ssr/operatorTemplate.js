@@ -235,8 +235,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      <a href="/operators">Tour companies</a><span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      <a href="/operators">Tour companies</a><span class="sep" aria-hidden="true">/</span>
       <span class="current">${esc(op.name)}</span>
     </nav>
 
@@ -322,7 +322,7 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
       <span class="current">Tour companies</span>
     </nav>
     <header class="detail-title-block">

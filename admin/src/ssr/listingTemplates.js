@@ -67,15 +67,16 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      ${page > 1 ? `<a href="/tours">All Hawaii Tours</a><span class="sep">/</span><span class="current">Page ${page}</span>` : `<span class="current">All Hawaii Tours</span>`}
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      ${page > 1 ? `<a href="/tours">All Hawaii Tours</a><span class="sep" aria-hidden="true">/</span><span class="current">Page ${page}</span>` : `<span class="current">All Hawaii Tours</span>`}
     </nav>
     <div class="page-header-block">
       <h1 class="page-h1">All Hawaii Tours${page > 1 ? ` <span style="font-weight:500;color:var(--color-text-muted);font-size:0.6em;">Page ${page}</span>` : ""}</h1>
       <p class="page-subline">${tours.length} tours compared across FareHarbor, TripAdvisor &amp; GetYourGuide, updated continuously.</p>
       <div class="at-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" id="at-search-input" placeholder="Search tours, e.g. 'sunset catamaran Maui'">
+        <label for="at-search-input" class="visually-hidden">Search tours</label>
+        <input type="search" id="at-search-input" placeholder="Tour, operator or activity" autocomplete="off">
       </div>
     </div>
     <div id="sort-bar-anchor"></div>
@@ -196,7 +197,7 @@ ${siteHeader()}
   <section class="blog-hero">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Home</a><span class="sep">/</span><span class="current">All articles</span>
+        <a href="/">Home</a><span class="sep" aria-hidden="true">/</span><span class="current">All articles</span>
       </nav>
       <p class="blog-hero-eyebrow">Hawaii travel guide · <span class="blog-hero-count">${sorted.length} guide${sorted.length === 1 ? "" : "s"}</span></p>
       <h1 class="page-h1">All articles</h1>
@@ -286,7 +287,7 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span><span class="current">Destinations</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span><span class="current">Destinations</span>
     </nav>
     <div class="page-header-block">
       <h1 class="page-h1">Explore Hawaii by Island</h1>
@@ -354,8 +355,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      <a href="/destinations">Destinations</a><span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      <a href="/destinations">Destinations</a><span class="sep" aria-hidden="true">/</span>
       <span class="current">${island.name}</span>
     </nav>
 

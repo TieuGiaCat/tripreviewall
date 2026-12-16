@@ -432,8 +432,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      ${opCtx && opCtx.hasPage ? `<a href="/operators/${esc(opCtx.op.slug)}">${esc(opCtx.op.name)}</a>` : `<a href="/tours">Hawaii Tours</a>`}<span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      ${opCtx && opCtx.hasPage ? `<a href="/operators/${esc(opCtx.op.slug)}">${esc(opCtx.op.name)}</a>` : `<a href="/tours">Hawaii Tours</a>`}<span class="sep" aria-hidden="true">/</span>
       <span class="current">${esc(tour.title)}</span>
     </nav>
 

@@ -103,7 +103,7 @@ test("tour page with an operator: breadcrumb, company line, company-wide label, 
   assert.deepEqual(ctx.siblings.map((t) => t.slug), ["test-sunset"]);
   const html = renderTourPageHtml(tourA, [tourB, other], ctx);
   assert.deepEqual(findInlineCode(html), []);
-  assert.match(html, /<a href="\/operators\/test-co">Test Co<\/a><span class="sep">/);
+  assert.match(html, /<a href="\/operators\/test-co">Test Co<\/a><span class="sep" aria-hidden="true">/);
   assert.match(html, /class="operator-strip">By <a href="\/operators\/test-co">Test Co<\/a> · 4\.9 on Google from 1,234 reviews across the company/);
   assert.match(html, /company-wide score, all Test Co tours/);
   assert.match(html, /More from Test Co/);

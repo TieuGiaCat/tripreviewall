@@ -293,3 +293,6 @@
 /* Company line under the tour title (operator record, see ssr/operatorTemplate.js). */
 .operator-strip { font-size: var(--text-meta); color: var(--color-text-muted); margin: 8px 0 0; line-height: 1.5; }
 .operator-strip a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Header + sticky tab strip */
+html { scroll-padding-top: 136px; }
