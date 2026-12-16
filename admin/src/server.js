@@ -526,6 +526,8 @@ server.listen(PORT, HOST, () => {
   console.log(`Tripreviewall admin panel running at http://localhost:${PORT}`);
   console.log(`Log in at http://localhost:${PORT}/admin/login`);
   if (process.send) process.send("ready"); // PM2 wait_ready (see ecosystem.config.js)
+  // Publishes scheduled blog posts when their time comes (checks every minute).
+  require("./lib/postSchedule").startPostScheduler();
 });
 
 /* ---- Graceful shutdown (E8) ----
@@ -539,6 +541,7 @@ let shuttingDown = false;
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
+  require("./lib/postSchedule").stopPostScheduler();
   console.log(`[server] ${signal} received — finishing open requests, then exiting.`);
   setTimeout(() => {
     console.error("[server] Shutdown took too long — forcing exit.");

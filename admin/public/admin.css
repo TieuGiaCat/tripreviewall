@@ -130,6 +130,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge-published { color: var(--color-positive); border-color: rgba(63, 107, 84, 0.3); }
 .badge-draft { color: var(--color-text-muted); }
+.badge-scheduled { color: var(--color-warning); border-color: rgba(138, 100, 23, 0.3); }
 
 /* ---- Toolbar (search + filters + actions above a table) ---- */
 .toolbar { display: flex; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap; }

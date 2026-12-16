@@ -7,6 +7,7 @@ const { listActiveCategoryNames } = require("./categoriesRoutes");
 const { logAudit } = require("../auditLog");
 const { seoPanelHtml, seoPanelAssets, usedKeyphrases, scoreFor, scoreDots, SeoAnalysis } = require("../lib/seoPanel");
 const { docxToArticle } = require("../lib/docxToHtml");
+const schedule = require("../lib/postSchedule");
 
 // A post's Topic (Admin → Topics) is stored in the posts.island_tag column.
 const { listActiveTopicNames } = require("./topicsRoutes");
@@ -27,10 +28,48 @@ function collectGenErrors(list, result) {
   if (result.error) list.push(result.error);
   if (Array.isArray(result.errors)) list.push(...result.errors);
 }
-function postsRedirect(genErrors) {
-  return genErrors.length
-    ? "/admin/posts?warn=" + encodeURIComponent("Saved, but the public page wasn't fully updated: " + genErrors.slice(0, 3).join(" · ") + " — check SITE_ROOT / disk space, then run npm run regenerate-all.")
-    : "/admin/posts";
+function postsRedirect(genErrors, { notice = "", warning = "" } = {}) {
+  const params = new URLSearchParams();
+  if (genErrors.length) params.set("warn", "Saved, but the public page wasn't fully updated: " + genErrors.slice(0, 3).join(" · ") + " — check SITE_ROOT / disk space, then run npm run regenerate-all.");
+  else if (warning) params.set("warn", warning);
+  if (notice) params.set("notice", notice);
+  const qs = params.toString();
+  return "/admin/posts" + (qs ? "?" + qs : "");
+}
+
+/** Status from the form: draft, scheduled or published. */
+function formStatus(value) {
+  return value === "published" || value === "scheduled" ? value : "draft";
+}
+
+function statusBadge(status) {
+  const cls = status === "published" ? "badge-published" : status === "scheduled" ? "badge-scheduled" : "badge-draft";
+  return `<span class="badge ${cls}">${esc(status)}</span>`;
+}
+
+/**
+ * Go-live time for a post saved as Scheduled: the time typed in the form
+ * (Hawaii time), or the next free day when left blank. Also warns when another
+ * post already goes out that day (one a day is the point of scheduling).
+ */
+async function resolveSchedule(body, postId = null) {
+  const typed = (body.publishAt || "").trim();
+  let publishAt;
+  if (!typed) {
+    publishAt = schedule.nextFreeSlot(await schedule.takenDays(postId));
+  } else {
+    publishAt = schedule.parseHstLocal(typed);
+    if (!publishAt) return { errors: ["The publish time isn't a valid date and time."] };
+    if (publishAt.getTime() <= Date.now() + 60 * 1000) {
+      return { errors: ["That publish time has already passed. Pick a later time, or set Status to Published to put it live now."] };
+    }
+  }
+  const other = await schedule.sameDayPost(publishAt, postId);
+  return {
+    publishAt,
+    errors: [],
+    warning: other ? `"${other.title || other.slug}" also goes out on that day (${schedule.formatHst(other.published_at)}). One post a day keeps the publishing pace natural.` : "",
+  };
 }
 
 async function listPosts(req, res, user, urlObj) {
@@ -45,7 +84,7 @@ async function listPosts(req, res, user, urlObj) {
     params.push(`%${search}%`);
     conditions.push(`(data->>'title' ILIKE $${params.length} OR slug ILIKE $${params.length})`);
   }
-  if (statusFilter === "draft" || statusFilter === "published") {
+  if (statusFilter === "draft" || statusFilter === "published" || statusFilter === "scheduled") {
     params.push(statusFilter);
     conditions.push(`status = $${params.length}`);
   }
@@ -59,7 +98,7 @@ async function listPosts(req, res, user, urlObj) {
     totalCount = countResult.rows[0].n;
 
     const result = await query(
-      `SELECT id, slug, status, category, island_tag, updated_at, data
+      `SELECT id, slug, status, category, island_tag, updated_at, published_at, data
        FROM posts ${whereClause}
        ORDER BY updated_at DESC
        LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
@@ -72,6 +111,17 @@ async function listPosts(req, res, user, urlObj) {
   }
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
+  let queue = [];
+  try { queue = await schedule.scheduledPosts(); } catch (err) { /* table error already shown above */ }
+  const queueHtml = queue.length
+    ? `<div class="alert alert-warning schedule-queue">
+        <strong>${queue.length} post${queue.length === 1 ? "" : "s"} scheduled.</strong>
+        Next: <a href="/admin/posts/${queue[0].id}/edit">${esc(queue[0].title || queue[0].slug)}</a>, ${esc(schedule.formatHst(queue[0].published_at))}.
+        ${queue.length > 1 ? `Last: ${esc(schedule.formatHst(queue[queue.length - 1].published_at))}.` : ""}
+        <a href="/admin/posts?status=scheduled">See the queue</a>
+      </div>`
+    : "";
+
   const tableRows = rows
     .map((p) => {
       const title = (p.data && p.data.title) || p.slug;
@@ -82,7 +132,7 @@ async function listPosts(req, res, user, urlObj) {
         <td>${esc(p.category || "—")}${p.island_tag ? `<br><span style="color:var(--color-text-muted);font-size:11px;">Topic: ${esc(p.island_tag)}</span>` : ""}</td>
         <td>${(() => { const sc = (p.data && p.data.seo) || withSeoScores(p.data || {}, p.slug, {}).seo; return scoreDots(sc.seoScore, sc.readabilityScore, p.data && p.data.focusKeyphrase); })()}${p.data && p.data.focusKeyphrase ? `<br><span style="color:var(--color-text-muted);font-size:11px;">${esc(p.data.focusKeyphrase)}</span>` : ""}</td>
         <td>${esc(author || "—")}</td>
-        <td><span class="badge ${p.status === "published" ? "badge-published" : "badge-draft"}">${esc(p.status)}</span></td>
+        <td>${statusBadge(p.status)}${p.status === "scheduled" && p.published_at ? `<br><span style="color:var(--color-text-muted);font-size:11px;">Goes live ${esc(schedule.formatHst(p.published_at))}</span>` : ""}</td>
         <td>${new Date(p.updated_at).toLocaleDateString()}</td>
         <td>
           <a href="/admin/posts/${p.id}/edit" class="btn btn-secondary btn-sm">Edit</a>
@@ -99,7 +149,9 @@ async function listPosts(req, res, user, urlObj) {
     <h1 class="page-title">Blog posts</h1>
     <p class="page-sub">${totalCount} post${totalCount === 1 ? "" : "s"} total — showing ${rows.length ? (page - 1) * PAGE_SIZE + 1 : 0}–${(page - 1) * PAGE_SIZE + rows.length}.</p>
     ${dbError ? `<div class="alert alert-error">Database error: ${esc(dbError)}. Run <code>npm run migrate</code> if the "posts" table doesn't exist yet.</div>` : ""}
+    ${urlObj.searchParams.get("notice") ? `<div class="alert alert-success">${esc(urlObj.searchParams.get("notice"))}</div>` : ""}
     ${urlObj.searchParams.get("warn") ? `<div class="alert alert-error">⚠ ${esc(urlObj.searchParams.get("warn"))}</div>` : ""}
+    ${queueHtml}
 
     <div class="toolbar">
       <form method="GET" action="/admin/posts" style="display:flex;gap:8px;">
@@ -107,6 +159,7 @@ async function listPosts(req, res, user, urlObj) {
         <select name="status" style="padding:8px 12px;border:1px solid var(--color-border);border-radius:4px;">
           <option value="">All statuses</option>
           <option value="published" ${statusFilter === "published" ? "selected" : ""}>Published</option>
+          <option value="scheduled" ${statusFilter === "scheduled" ? "selected" : ""}>Scheduled</option>
           <option value="draft" ${statusFilter === "draft" ? "selected" : ""}>Draft</option>
         </select>
         <button type="submit" class="btn btn-secondary">Filter</button>
@@ -351,6 +404,9 @@ function editorAssets(postId, initialBodyHtml, bodyMode) {
     });
   });
 
+  var statusSel = document.getElementById('post-status'), publishRow = document.getElementById('publish-at-row');
+  if (statusSel && publishRow) statusSel.addEventListener('change', function () { publishRow.hidden = statusSel.value !== 'scheduled'; });
+
   var form = document.getElementById('post-form');
   form.addEventListener('submit', function () {
     document.getElementById('body-hidden-input').value = currentHtml();
@@ -408,7 +464,7 @@ function importReportHtml(report) {
     </div>`;
 }
 
-function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsList = [], categoriesList = [], topicsList = [], used = {}, importReport = null }) {
+function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsList = [], categoriesList = [], topicsList = [], used = {}, importReport = null, nextSlot = null }) {
   const d = post.data || {};
   const bodyMode = d.bodyMode === "html" ? "html" : "visual";
 
@@ -478,11 +534,20 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
         </div>
         <div class="form-row">
           <div class="form-field"><label>Content format</label><select name="contentFormat">${formatOptions}</select></div>
-          <div class="form-field"><label>Status</label>
-            <select name="status">
-              <option value="draft" ${post.status !== "published" ? "selected" : ""}>Draft</option>
+          <div class="form-field"><label for="post-status">Status</label>
+            <select name="status" id="post-status">
+              <option value="draft" ${post.status !== "published" && post.status !== "scheduled" ? "selected" : ""}>Draft</option>
+              <option value="scheduled" ${post.status === "scheduled" ? "selected" : ""}>Scheduled</option>
               <option value="published" ${post.status === "published" ? "selected" : ""}>Published</option>
             </select>
+            <div class="hint">Scheduled goes live by itself at the publish time below.</div>
+          </div>
+        </div>
+        <div class="form-row" id="publish-at-row"${post.status === "scheduled" ? "" : " hidden"}>
+          <div class="form-field">
+            <label for="publish-at">Publish at (Hawaii time)</label>
+            <input type="datetime-local" id="publish-at" name="publishAt" value="${esc(post.publishAtInput != null ? post.publishAtInput : post.status === "scheduled" ? schedule.toHstLocalInput(post.published_at) : "")}">
+            <div class="hint">${nextSlot ? `Leave blank for the next free day: ${esc(schedule.formatHst(nextSlot))}.` : "Leave blank for the next free day."} One post a day keeps the pace natural for Google.</div>
           </div>
         </div>
         <div class="form-row">
@@ -579,6 +644,23 @@ function renderPostForm({ post = {}, errors = [], formAction, isEdit, authorsLis
   `;
 }
 
+/**
+ * published_at after a save. Scheduled: the planned time. Published: kept if
+ * the post was live before (first publish date stays), now() otherwise —
+ * including a scheduled post published early. Draft: a scheduled post's
+ * planned time is cleared; an unpublished post keeps its old date.
+ */
+function nextPublishedAt(existing, status, scheduledAt, now = new Date()) {
+  if (status === "scheduled") return scheduledAt;
+  if (status === "published") return existing.published_at && existing.status !== "scheduled" ? existing.published_at : now;
+  return existing.status === "scheduled" ? null : existing.published_at || null;
+}
+
+function scheduledMessages(status, title, publishAt, warning) {
+  if (status !== "scheduled") return {};
+  return { notice: `"${title}" is scheduled. It goes live ${schedule.formatHst(publishAt)}.`, warning };
+}
+
 function bodyToPostData(body, existingData = {}) {
   return {
     // Keep every existing field the form doesn't edit (anything imported or
@@ -622,11 +704,12 @@ function withSeoScores(data, slug, used) {
 
 /** Renders the New/Edit form with everything it needs (authors, categories, editor, SEO panel). */
 async function sendPostForm(res, user, statusCode, { post = {}, errors = [], isEdit, importReport = null }) {
-  const [authorsList, categoriesList, topicsList, used] = await Promise.all([
+  const [authorsList, categoriesList, topicsList, used, nextSlot] = await Promise.all([
     listActiveAuthorsForDropdown(),
     listActiveCategoryNames(),
     listActiveTopicNames(),
     usedKeyphrases(isEdit && post.id ? `post:${post.id}` : ""),
+    schedule.takenDays(isEdit ? post.id : null).then((days) => schedule.nextFreeSlot(days)).catch(() => null),
   ]);
   const d = post.data || {};
   const assets = editorAssets(isEdit ? post.id : null, d.body || "", d.bodyMode);
@@ -636,7 +719,7 @@ async function sendPostForm(res, user, statusCode, { post = {}, errors = [], isE
     title: isEdit ? "Edit post" : "New post",
     activeNav: "blog",
     user,
-    body: renderPostForm({ post, errors, formAction, isEdit, authorsList, categoriesList, topicsList, used, importReport }),
+    body: renderPostForm({ post, errors, formAction, isEdit, authorsList, categoriesList, topicsList, used, importReport, nextSlot }),
     extraHead: assets.head,
     extraScripts: assets.scripts + "\n" + seoPanelAssets(),
   }));
@@ -665,11 +748,15 @@ async function createPost(req, res, user) {
   if (isReservedSlug(slug)) errors.push(`"${slug}" is a reserved page name — please choose a different slug.`);
 
   const data = withSeoScores(bodyToPostData(body), slug, await usedKeyphrases(""));
-  const status = body.status === "published" ? "published" : "draft";
+  const status = formStatus(body.status);
   const category = (body.category || "").trim() || null;
   const islandTag = cleanTopic(body.topic, await listActiveTopicNames());
   const contentFormat = FORMATS.includes(body.contentFormat) ? body.contentFormat : "listicle";
-  const postForForm = { slug, status, category, island_tag: islandTag, content_format: contentFormat, data };
+  const postForForm = { slug, status, category, island_tag: islandTag, content_format: contentFormat, data, publishAtInput: body.publishAt || "" };
+  const sched = status === "scheduled" ? await resolveSchedule(body) : { errors: [] };
+  errors.push(...sched.errors);
+  const now = new Date();
+  const publishedAt = status === "published" ? now : status === "scheduled" ? sched.publishAt : null;
 
   if (errors.length) {
     await sendPostForm(res, user, 400, { isEdit: false, post: postForForm, errors });
@@ -681,10 +768,10 @@ async function createPost(req, res, user) {
     await query(
       `INSERT INTO posts (slug, status, category, island_tag, content_format, published_at, created_by, data)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [slug, status, category, islandTag, contentFormat, status === "published" ? new Date() : null, user.userId, JSON.stringify(data)]
+      [slug, status, category, islandTag, contentFormat, publishedAt, user.userId, JSON.stringify(data)]
     );
     if (status === "published") {
-      collectGenErrors(genErrors, await generatePostFile({ slug, status, category, island_tag: islandTag, content_format: contentFormat, published_at: new Date(), updated_at: new Date(), data }));
+      collectGenErrors(genErrors, await generatePostFile({ slug, status, category, island_tag: islandTag, content_format: contentFormat, published_at: now, updated_at: now, data }));
       collectGenErrors(genErrors, await regenerateListingPages());
     }
   } catch (err) {
@@ -694,9 +781,9 @@ async function createPost(req, res, user) {
     return;
   }
 
-  await logAudit(user, "create", "post", slug, `Created post "${data.title || slug}"`);
+  await logAudit(user, "create", "post", slug, `Created post "${data.title || slug}"${status === "scheduled" ? ` scheduled for ${schedule.formatHst(publishedAt)}` : ""}`);
 
-  res.writeHead(302, { Location: postsRedirect(genErrors) });
+  res.writeHead(302, { Location: postsRedirect(genErrors, scheduledMessages(status, data.title || slug, publishedAt, sched.warning)) });
   res.end();
 }
 
@@ -753,11 +840,14 @@ async function updatePost(req, res, user, id) {
   if (isReservedSlug(slug)) errors.push(`"${slug}" is a reserved page name — please choose a different slug.`);
 
   const data = withSeoScores(bodyToPostData(body, existing.data || {}), slug, await usedKeyphrases(`post:${id}`));
-  const status = body.status === "published" ? "published" : "draft";
+  const status = formStatus(body.status);
   const category = (body.category || "").trim() || null;
   const islandTag = cleanTopic(body.topic, await listActiveTopicNames(), existing.island_tag);
   const contentFormat = FORMATS.includes(body.contentFormat) ? body.contentFormat : "listicle";
-  const postForForm = { id, slug, status, category, island_tag: islandTag, content_format: contentFormat, published_at: existing.published_at, data };
+  const postForForm = { id, slug, status, category, island_tag: islandTag, content_format: contentFormat, published_at: existing.published_at, data, publishAtInput: body.publishAt || "" };
+  const sched = status === "scheduled" ? await resolveSchedule(body, id) : { errors: [] };
+  errors.push(...sched.errors);
+  const publishedAt = nextPublishedAt(existing, status, sched.publishAt);
 
   if (errors.length) {
     await sendPostForm(res, user, 400, { isEdit: true, post: postForForm, errors });
@@ -768,10 +858,9 @@ async function updatePost(req, res, user, id) {
   try {
     await query(
       `UPDATE posts SET slug = $1, status = $2, category = $3, island_tag = $4, content_format = $5,
-       published_at = CASE WHEN $2 = 'published' AND published_at IS NULL THEN now() ELSE published_at END,
-       updated_at = now(), data = $6
+       published_at = $8, updated_at = now(), data = $6
        WHERE id = $7`,
-      [slug, status, category, islandTag, contentFormat, JSON.stringify(data), id]
+      [slug, status, category, islandTag, contentFormat, JSON.stringify(data), id, publishedAt]
     );
 
     if (existing.slug !== slug) removePostFile(existing.slug);
@@ -789,9 +878,9 @@ async function updatePost(req, res, user, id) {
     return;
   }
 
-  await logAudit(user, "update", "post", slug, `Updated post "${data.title || slug}"`);
+  await logAudit(user, "update", "post", slug, `Updated post "${data.title || slug}"${status === "scheduled" ? ` (scheduled for ${schedule.formatHst(publishedAt)})` : ""}`);
 
-  res.writeHead(302, { Location: postsRedirect(genErrors) });
+  res.writeHead(302, { Location: postsRedirect(genErrors, scheduledMessages(status, data.title || slug, publishedAt, sched.warning)) });
   res.end();
 }
 
@@ -1058,4 +1147,4 @@ async function uploadInlineImage(req, res, user, id) {
   res.end(JSON.stringify({ url: uploadResult.urls[0] }));
 }
 
-module.exports = { listPosts, newPostForm, createPost, editPostForm, updatePost, deletePost, uploadPostImage, uploadInlineImage, importDocx, previewPost, bodyToPostData, withSeoScores, cleanTopic, FORMATS };
+module.exports = { listPosts, newPostForm, createPost, editPostForm, updatePost, deletePost, uploadPostImage, uploadInlineImage, importDocx, previewPost, bodyToPostData, withSeoScores, cleanTopic, FORMATS, nextPublishedAt };
