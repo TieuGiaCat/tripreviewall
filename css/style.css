@@ -36,6 +36,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+/* On the ocean-blue hero and footer the ring turns ivory so it stays visible */
+.hero-quicklinks a:focus-visible, .site-footer a:focus-visible { outline-color: var(--color-bg); }
 
 /* Numbers — ratings, prices, percentages */
 .tabular { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -184,7 +186,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .search-field:last-of-type { border-right: none; }
 }
 .search-field svg { width: 16px; height: 16px; color: var(--color-text-muted); flex-shrink: 0; }
-.search-field:focus-within { box-shadow: inset 0 0 0 2px var(--color-primary); border-radius: var(--radius-sm); }
+.search-field:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius-sm); }
 .search-field select, .search-field input {
   border: none; background: transparent; font-family: var(--font-sans);
   font-size: var(--text-body); color: var(--color-text); width: 100%; outline: none;
@@ -251,14 +253,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .tour-card-eyebrow { font-size: var(--text-meta); color: var(--color-text-muted); margin-bottom: 4px; }
 .tour-card-title {
   font-family: var(--font-serif); font-weight: 600; font-size: var(--text-h4);
-  margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 0 0 8px;
 }
-.tour-card-rating { display: flex; align-items: baseline; gap: 6px; font-size: var(--text-meta); margin-bottom: 8px; }
+.tour-card-rating { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: var(--text-meta); margin-bottom: 8px; }
 .tour-card-rating .stars { color: var(--color-positive); display: inline-flex; gap: 1px; }
 .tour-card-rating .stars svg { width: 14px; height: 14px; }
 .tour-card-rating .score { font-weight: 600; color: var(--color-text); }
 .tour-card-rating .stars { align-self: center; }
-.tour-card-rating .count { color: var(--color-text-muted); }
+.tour-card-rating .count { color: var(--color-text-muted); white-space: nowrap; }
 
 /* Mini histogram — mandatory, equal weight for negative bars */
 .rating-histogram { display: flex; height: 7px; border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 12px; background: var(--color-border); }
@@ -270,7 +272,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .tour-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .tour-card-price { font-weight: 600; font-size: var(--text-body-lg); line-height: 1.3; }
 .tour-card-price .via { display: block; font-size: var(--text-caption); font-weight: 400; color: var(--color-text-muted); }
-.tour-card-footer .btn { padding: 8px 16px; font-size: var(--text-meta); }
+.tour-card-footer .btn { padding: 8px 16px; min-height: 44px; font-size: var(--text-meta); }
 
 .view-all-wrap { text-align: center; margin-top: 40px; }
 
@@ -323,6 +325,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .footer-col a:hover { color: var(--color-bg); text-decoration: underline; text-decoration-color: var(--color-cta); }
 .footer-contact-row { display: flex; align-items: flex-start; gap: 8px; }
 .footer-contact-row svg { width: 16px; height: 16px; color: #E3A07C; flex-shrink: 0; margin-top: 2px; }
+@media (max-width: 767px) {
+  /* 44px touch targets on phones; the gap moves into the target */
+  .footer-col a { display: flex; align-items: center; min-height: 44px; margin-bottom: 0; }
+  .footer-contact-row a { display: inline-flex; align-items: center; min-height: 44px; }
+  .footer-contact-row { margin-bottom: 0; align-items: center; }
+}
 .footer-disclosure {
   border-top: 1px solid rgba(250,246,239,0.15); border-bottom: 1px solid rgba(250,246,239,0.15);
   padding: 16px 0; font-size: var(--text-meta); line-height: 1.5; color: rgba(250,246,239,0.65); text-align: left;
@@ -347,7 +355,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* ---- Breadcrumb (every page) ---- */
 .breadcrumb { font-size: var(--text-meta); color: var(--color-text-muted); padding: 20px 0 0; }
 .breadcrumb a:hover { color: var(--color-primary); }
-.breadcrumb .sep { margin: 0 8px; color: var(--color-border-strong); }
+.breadcrumb .sep { margin: 0 8px; color: var(--color-text-muted); }
 .breadcrumb .current { color: var(--color-text); }
 
 /* ---- Cover images (<img> filling a box, replaces background-image) ---- */
@@ -363,3 +371,6 @@ a.tour-card-image-wrap { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Keyboard focus and #anchors never land under the sticky header */
+html { scroll-padding-top: 80px; }

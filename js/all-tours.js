@@ -20,8 +20,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (input && atState.query) input.value = atState.query;
   initSearch();
   initSort();
+  initIslandFilter();
+  initClearAll();
   if (atState.query || atState.island || atState.type) {
-    if (await enterClientMode()) renderAllTours({ scroll: false });
+    if (await enterClientMode()) { syncIslandFilter(); renderAllTours({ scroll: false }); }
   }
 });
 
@@ -73,7 +75,6 @@ function getFilteredSorted() {
 
 function activeFilterChips() {
   const chips = [];
-  if (atState.island) chips.push({ key: "island", label: `Island: ${atState.island}` });
   if (atState.type) chips.push({ key: "type", label: `Type: ${atState.type}` });
   if (!chips.length) return "";
   return " " + chips.map((c) => `<button type="button" class="filter-chip" data-clear="${c.key}" aria-label="Remove filter ${escHtml(c.label)}">${escHtml(c.label)} ✕</button>`).join(" ");
@@ -97,7 +98,7 @@ function renderAllTours({ scroll = true } = {}) {
   countEl.querySelectorAll("[data-clear]").forEach((btn) => {
     btn.addEventListener("click", () => {
       atState[btn.dataset.clear] = ""; atState.page = 1;
-      syncUrl(); renderAllTours();
+      syncIslandFilter(); syncUrl(); renderAllTours();
     });
   });
 
@@ -168,6 +169,37 @@ function initSearch() {
       syncUrl();
       renderAllTours();
     }, 250);
+  });
+}
+
+/** Island links stay real links (/tours?island=Maui) so they work without JS; with JS they filter in place. */
+function initIslandFilter() {
+  document.querySelectorAll(".island-filter-btn[data-island]").forEach((a) => {
+    a.addEventListener("click", async (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      atState.island = a.dataset.island; atState.page = 1;
+      syncIslandFilter();
+      if (!(await enterClientMode())) { window.location.href = a.href; return; }
+      syncUrl();
+      renderAllTours();
+    });
+  });
+}
+function syncIslandFilter() {
+  document.querySelectorAll(".island-filter-btn[data-island]").forEach((a) => {
+    const on = (a.dataset.island || "").toLowerCase() === atState.island.toLowerCase();
+    if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+  });
+}
+function initClearAll() {
+  const btn = document.getElementById("at-clear-all");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    atState = { ...atState, query: "", island: "", type: "", page: 1 };
+    const input = document.getElementById("at-search-input");
+    if (input) { input.value = ""; input.focus(); }
+    syncIslandFilter(); syncUrl(); renderAllTours();
   });
 }
 

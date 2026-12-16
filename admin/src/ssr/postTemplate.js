@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl } = require("./sharedHtml");
+const { fmtPrice, imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl } = require("./sharedHtml");
 const { sanitizeHtml } = require("../lib/sanitizeHtml");
 const { ratingCountLabel } = require("../lib/tourRating");
 
@@ -32,7 +32,7 @@ function inlineTourCardHtml(tour) {
         ${ratingText(tour) ? `<div class="inline-tour-rating">${esc(ratingText(tour))}</div>` : ""}
         <div class="inline-tour-diff">${esc(tour.company)} — ${esc(tour.duration)}, ${esc((tour.tourType || "").toLowerCase())}.</div>
         <div class="inline-tour-footer">
-          <span class="inline-tour-price">${tour.priceFrom != null ? `From $${esc(tour.priceFrom)}` : "Price on request"}</span>
+          <span class="inline-tour-price">${tour.priceFrom != null ? `From $${esc(fmtPrice(tour.priceFrom))}` : "Price on request"}</span>
           <a href="/tours/${esc(tour.slug)}" class="btn btn-primary">View tour &amp; reviews</a>
         </div>
         <p class="inline-tour-disclosure">Booking links on the tour page are affiliate links — Tripreviewall may earn a commission at no extra cost to you.</p>
@@ -54,7 +54,7 @@ function sidebarTourCardInner(tour) {
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.tourType)}</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(tour.island)}</li>
         </ul>
-        <div class="sidebar-affiliate-price">${tour.priceFrom != null ? `From $${esc(tour.priceFrom)}/person` : "Price on request"}</div>
+        <div class="sidebar-affiliate-price">${tour.priceFrom != null ? `From $${esc(fmtPrice(tour.priceFrom))}/person` : "Price on request"}</div>
         <a href="/tours/${esc(tour.slug)}" class="btn btn-primary btn-full">View tour &amp; reviews</a>
         <p class="inline-tour-disclosure">Booking links on the tour page are affiliate links — Tripreviewall may earn a commission at no extra cost to you.</p>`;
 }
@@ -73,7 +73,7 @@ function mobileTourBarHtml(tour) {
     ${img ? `<img src="${esc(imgUrl(img, 160))}" width="48" height="48" alt="" loading="lazy" decoding="async">` : ""}
     <span class="article-tour-bar-text">
       <span class="article-tour-bar-title">${esc(tour.title)}</span>
-      <span class="article-tour-bar-meta">${tour.priceFrom != null ? `From <strong>$${esc(tour.priceFrom)}</strong>` : "Price on request"}${tour.aggregatedRating > 0 ? ` · ${Number(tour.aggregatedRating).toFixed(1)}★` : ""}</span>
+      <span class="article-tour-bar-meta">${tour.priceFrom != null ? `From <strong>$${esc(fmtPrice(tour.priceFrom))}</strong>` : "Price on request"}${tour.aggregatedRating > 0 ? ` · ${Number(tour.aggregatedRating).toFixed(1)}★` : ""}</span>
     </span>
   </a>
   <a href="/tours/${esc(tour.slug)}" class="btn btn-primary">View tour &amp; reviews</a>
@@ -244,8 +244,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      <a href="/blog">Blog</a><span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      <a href="/blog">Blog</a><span class="sep" aria-hidden="true">/</span>
       <span class="current">${esc(post.title)}</span>
     </nav>
 

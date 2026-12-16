@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { starsRowHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
+const { fmtPrice, starsRowHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
 
 const HERO_SIZES = "(min-width: 1280px) 1200px, 100vw";
 const HERO_WIDTHS = [400, 800, 1200, 1600];
@@ -23,7 +23,7 @@ function ratingsBySourceForDisplay(tour) { return ratingSources(tour); }
 
 function quickFactsHtml(tour) {
   const items = [
-    { label: "From", value: tour.priceFrom != null ? `$${tour.priceFrom}` : "On request" },
+    { label: "From", value: tour.priceFrom != null ? `$${fmtPrice(tour.priceFrom)}` : "On request" },
     { label: "Duration", value: tour.duration || "—" },
     { label: "Tour type", value: tour.tourType || "Tour" },
     { label: "Island", value: tour.island },
@@ -71,7 +71,6 @@ function packagesHtml(pk, tourSlug) {
   const items = (pk.items || []).filter((p) => p && (p.name || (p.features && p.features.length)));
   if (!items.length) return "";
   const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
   return `
           <div class="packages-block">
             <h2 class="detail-section-title">Packages</h2>
@@ -79,7 +78,7 @@ function packagesHtml(pk, tourSlug) {
               ${items.map((p) => `
               <div class="package-card">
                 <h3 class="package-name">${esc(p.name || "")}</h3>
-                ${p.price != null ? `<div class="package-price"><span class="package-price-amount">$${esc(fmt(Number(p.price)))}</span></div>` : ""}
+                ${p.price != null ? `<div class="package-price"><span class="package-price-amount">$${esc(fmtPrice(p.price))}</span></div>` : ""}
                 ${p.features && p.features.length ? `<ul class="package-features">${p.features.map((f) => `<li>${check}<span>${esc(f)}</span></li>`).join("")}</ul>` : ""}
                 ${packageBookingUrl(p) ? `<a href="${esc(trackingUrl(tourSlug, "fareharbor", packageBookingUrl(p)))}" class="btn btn-primary btn-full package-cta" target="_blank" rel="noopener sponsored">Check availability</a>` : ""}
               </div>`).join("")}
@@ -101,7 +100,7 @@ function verdictHtml(v) {
     <section class="detail-section">
       <h2 class="visually-hidden">Our verdict</h2>
       <div class="verdict-box">
-        <div class="verdict-eyebrow">Tripreviewall's Take</div>
+        <div class="verdict-eyebrow">Tripreviewall's take</div>
         <h3 class="verdict-headline">${esc(v.headline || "")}</h3>
         <div class="verdict-cols">
           <div>
@@ -221,7 +220,7 @@ function mobileBookingHtml(tour) {
   const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
   return `
 <div class="mobile-booking-bar" id="mobile-booking-bar">
-  <div class="mobile-booking-price"><div style="font-size:11px;color:var(--color-text-muted);">From</div><div class="price tabular">${tour.priceFrom != null ? "$" + esc(tour.priceFrom) : "On request"}</div></div>
+  <div class="mobile-booking-price"><div style="font-size:11px;color:var(--color-text-muted);">From</div><div class="price tabular">${tour.priceFrom != null ? "$" + esc(fmtPrice(tour.priceFrom)) : "On request"}</div></div>
   <div class="mobile-booking-actions">
     ${options.length > 1 ? `<button type="button" class="btn btn-secondary mobile-more-btn" data-booking-sheet="open" aria-haspopup="dialog" aria-controls="booking-sheet" aria-expanded="false">${options.length} options</button>` : ""}
     ${primary ? `<a href="${esc(trackingUrl(tour.slug, primary.key, primary.url))}" class="btn btn-primary" target="_blank" rel="noopener sponsored">${primary.key === "fareharbor" ? "Check availability" : "Book on " + esc(primary.label)}</a>` : ""}
@@ -271,7 +270,7 @@ function bookingSidebarHtml(tour) {
     <aside class="detail-sidebar-col" id="booking">
       <div class="booking-card">
         <div class="booking-price-label">From</div>
-        <div class="booking-price tabular">${tour.priceFrom != null ? "$" + esc(tour.priceFrom) : "On request"}</div>
+        <div class="booking-price tabular">${tour.priceFrom != null ? "$" + esc(fmtPrice(tour.priceFrom)) : "On request"}</div>
         ${showFareharbor && fareharborLink ? `<div class="booking-trust-line">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
           Real-time availability via FareHarbor
@@ -307,6 +306,46 @@ function operatorStripHtml(tour, ctx) {
   const total = (ctx.siblings || []).length + 1;
   if (ctx.hasPage && total > 1) bits.push(`<a href="/operators/${esc(op.slug)}#compare">compare its ${total} tours</a>`);
   return `<p class="operator-strip">By ${name}${bits.length ? ` · ${bits.join(" · ")}` : ""}</p>`;
+}
+
+/**
+ * "The short version" — sits above the tabs so the honest part of the page
+ * (who should book, who should skip, the top praise and the top complaint)
+ * is visible without opening a tab. Built only from the tour's own
+ * content.verdict / content.review, with the older verdict fields as a
+ * fallback; renders nothing when there is nothing to summarise.
+ */
+function glanceHtml(tour) {
+  const c = tour.content || {};
+  const v = c.verdict || {};
+  const r = c.review || {};
+  const old = tour.verdict || {};
+  const clean = (a) => (Array.isArray(a) ? a.filter((x) => x && String(x).trim()) : []);
+  const bookIf = (clean(v.bookIf).length ? clean(v.bookIf) : clean(old.goodFor)).slice(0, 3);
+  const skipIf = (clean(v.skipIf).length ? clean(v.skipIf) : clean(old.worthKnowing)).slice(0, 3);
+  const praise = clean(r.praise).find((t) => t && t.title);
+  const complaint = clean(r.complaints).find((t) => t && t.title);
+  if (!bookIf.length && !skipIf.length && !praise && !complaint) return "";
+  const headline = old.headline ? String(old.headline).trim() : "";
+  const li = (items) => items.map((i) => `<li>${tc.inline(i)}</li>`).join("");
+  const theme = (label, t, cls) => t ? `<div class="glance-theme ${cls}"><dt>${label}</dt><dd><span class="glance-theme-title">${esc(t.title)}</span>${t.count ? `<span class="glance-theme-count">${esc(t.count)}</span>` : ""}</dd></div>` : "";
+  const hasReviewTab = !!(praise || complaint || (c.review && c.review.methodology));
+  return `
+    <section class="glance" aria-labelledby="glance-title">
+      <div class="glance-head">
+        <h2 class="glance-title" id="glance-title">The short version</h2>
+        ${headline ? `<p class="glance-headline">${esc(headline)}</p>` : ""}
+      </div>
+      ${bookIf.length || skipIf.length ? `<div class="glance-cols">
+        ${bookIf.length ? `<div class="glance-col glance-col--book"><h3 class="glance-col-title">Book it if</h3><ul class="glance-list">${li(bookIf)}</ul></div>` : ""}
+        ${skipIf.length ? `<div class="glance-col glance-col--skip"><h3 class="glance-col-title">Skip it if</h3><ul class="glance-list">${li(skipIf)}</ul></div>` : ""}
+      </div>` : ""}
+      ${praise || complaint ? `<dl class="glance-themes">${theme("Most praised", praise, "glance-theme--pos")}${theme("Most common complaint", complaint, "glance-theme--neg")}</dl>` : ""}
+      <p class="glance-links">
+        ${hasReviewTab ? `<a href="#tab-review" data-tab-link="tab-review">Read what reviewers say</a>` : ""}
+        <a href="#tab-verdict" data-tab-link="tab-verdict">Full verdict and tips</a>
+      </p>
+    </section>`;
 }
 
 function jsonLd(tour, ctx) {
@@ -393,8 +432,8 @@ ${siteHeader()}
 <main id="main">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span class="sep">/</span>
-      ${opCtx && opCtx.hasPage ? `<a href="/operators/${esc(opCtx.op.slug)}">${esc(opCtx.op.name)}</a>` : `<a href="/tours">Hawaii Tours</a>`}<span class="sep">/</span>
+      <a href="/">Home</a><span class="sep" aria-hidden="true">/</span>
+      ${opCtx && opCtx.hasPage ? `<a href="/operators/${esc(opCtx.op.slug)}">${esc(opCtx.op.name)}</a>` : `<a href="/tours">Hawaii Tours</a>`}<span class="sep" aria-hidden="true">/</span>
       <span class="current">${esc(tour.title)}</span>
     </nav>
 
@@ -407,7 +446,7 @@ ${siteHeader()}
       <div class="detail-rating-row">
         <a href="#tab-review" class="detail-rating-link" data-tab-link="tab-review">
           ${tourRatingInnerHtml(tour)}${ratingsBySourceForDisplay(tour).length > 1 ? `
-          <span class="count">· see all ${ratingsBySourceForDisplay(tour).length} sources</span>` : ""}${isCompanyWideRating(tour, opCtx && opCtx.op) ? `
+          <span class="count rating-sources-link">See all ${ratingsBySourceForDisplay(tour).length} sources</span>` : ""}${isCompanyWideRating(tour, opCtx && opCtx.op) ? `
           <span class="count">· company-wide score, all ${esc(opCtx.op.name)} tours</span>` : ""}
         </a>
       </div>
@@ -427,17 +466,19 @@ ${siteHeader()}
 
     <div class="quickfacts">${quickFactsHtml(tour)}</div>
 
-    <div class="content-tabs" role="tablist" aria-label="Tour details">
-      <button type="button" class="content-tab active" role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true" data-target="tab-overview">Overview</button>
-      <button type="button" class="content-tab" role="tab" id="tabbtn-location" aria-controls="tab-location" aria-selected="false" tabindex="-1" data-target="tab-location">Location</button>
-      <button type="button" class="content-tab" role="tab" id="tabbtn-review" aria-controls="tab-review" aria-selected="false" tabindex="-1" data-target="tab-review">Review</button>
-      <button type="button" class="content-tab" role="tab" id="tabbtn-verdict" aria-controls="tab-verdict" aria-selected="false" tabindex="-1" data-target="tab-verdict">Our verdict</button>
-      ${tc.faqHtml(tour.content) ? `<button type="button" class="content-tab" role="tab" id="tabbtn-faq" aria-controls="tab-faq" aria-selected="false" tabindex="-1" data-target="tab-faq">FAQ</button>` : ""}
-      ${(currentSiteInfo().operatorContact || "after-click") === "never" ? "" : `<button type="button" class="content-tab" role="tab" id="tabbtn-contact" aria-controls="tab-contact" aria-selected="false" tabindex="-1" data-target="tab-contact">Contact</button>`}
-    </div>
-
     <div class="detail-layout">
       <div class="detail-main">
+        ${glanceHtml(tour)}
+
+        <div class="content-tabs" role="tablist" aria-label="Tour details">
+          <button type="button" class="content-tab active" role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true" data-target="tab-overview">Overview</button>
+          <button type="button" class="content-tab" role="tab" id="tabbtn-location" aria-controls="tab-location" aria-selected="false" tabindex="-1" data-target="tab-location">Location</button>
+          <button type="button" class="content-tab" role="tab" id="tabbtn-review" aria-controls="tab-review" aria-selected="false" tabindex="-1" data-target="tab-review">Review</button>
+          <button type="button" class="content-tab" role="tab" id="tabbtn-verdict" aria-controls="tab-verdict" aria-selected="false" tabindex="-1" data-target="tab-verdict">Our verdict</button>
+          ${tc.faqHtml(tour.content) ? `<button type="button" class="content-tab" role="tab" id="tabbtn-faq" aria-controls="tab-faq" aria-selected="false" tabindex="-1" data-target="tab-faq">FAQ</button>` : ""}
+          ${(currentSiteInfo().operatorContact || "after-click") === "never" ? "" : `<button type="button" class="content-tab" role="tab" id="tabbtn-contact" aria-controls="tab-contact" aria-selected="false" tabindex="-1" data-target="tab-contact">Contact</button>`}
+        </div>
+
         <section class="detail-section content-tab-panel" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview" tabindex="0">
           ${packagesHtml(tour.packages, tour.slug)}
           <h2 class="detail-section-title">Overview</h2>
@@ -459,7 +500,7 @@ ${siteHeader()}
 
         <div class="content-tab-panel" id="tab-review" role="tabpanel" aria-labelledby="tabbtn-review" tabindex="0" style="display:none;">
           ${ratingsSectionHtml(tour)}
-          ${tc.reviewHtml(tour.content, { skipRatings: true }) ? `<section class="detail-section"><h2 class="detail-section-title">What the Reviews Say</h2>${tc.reviewHtml(tour.content, { skipRatings: true })}</section>` : ""}
+          ${tc.reviewHtml(tour.content, { skipRatings: true }) ? `<section class="detail-section"><h2 class="detail-section-title">What the reviews say</h2>${tc.reviewHtml(tour.content, { skipRatings: true })}</section>` : ""}
         </div>
 
         <div class="content-tab-panel" id="tab-verdict" role="tabpanel" aria-labelledby="tabbtn-verdict" tabindex="0" style="display:none;">

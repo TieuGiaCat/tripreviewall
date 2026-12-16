@@ -133,6 +133,13 @@ function renderStars(rating) {
   return html + "</span>";
 }
 
+/* ---- Price: mirrors fmtPrice() in admin/src/ssr/sharedHtml.js ---- */
+function fmtPrice(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return String(n);
+  return Number.isInteger(x) ? x.toLocaleString("en-US") : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 /* ---- Rating line: mirrors tourRatingInnerHtml() / ratingCountLabel() on the server ---- */
 function tourRatingInner(tour) {
   if (!(tour.aggregatedRating > 0)) return `<span class="count">No platform ratings collected yet</span>`;
@@ -153,7 +160,7 @@ function tourCardTemplate(tour) {
   const img = tour.gallery && tour.gallery[0] ? tour.gallery[0] : null;
   const bl = tour.bookingLinks || {};
   const hasFareharbor = !!tour.fareharborRegularLink && !(bl.fareharbor && bl.fareharbor.show === false);
-  const price = tour.priceFrom != null ? `From <span class="tabular">$${escHtml(tour.priceFrom)}</span>` : `<span class="tabular">Price on request</span>`;
+  const price = tour.priceFrom != null ? `From <span class="tabular">$${escHtml(fmtPrice(tour.priceFrom))}</span>` : `<span class="tabular">Price on request</span>`;
   const resized = img ? resizedImg(img, 400) : null;
   return `
     <article class="tour-card">
