@@ -3,6 +3,7 @@ const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layou
 const { tourCardHtml, imgUrl, coverImg, preloadImg, absUrl } = require("./sharedHtml");
 const { ISLANDS } = require("./islands");
 const { isTourIndexable } = require("../lib/tourIndexing");
+const { postIsland } = require("../lib/islandGuides");
 
 const { SITE_URL, BLOG_CATEGORIES: DEFAULT_CATEGORY_LIST } = require("../siteConfig");
 
@@ -323,15 +324,15 @@ function renderIslandPageHtml(islandSlug, tours, posts, destinationOverride) {
   const islandTours = tours.filter((t) => t.island === island.name)
     .sort((a, b) => Number(isTourIndexable(b)) - Number(isTourIndexable(a)) || (b.reviewCountTotal || 0) - (a.reviewCountTotal || 0) || a.title.localeCompare(b.title));
   const moreIslandTours = islandTours.slice(8).filter(isTourIndexable);
-  const islandPosts = posts.filter((p) => p.island === island.name);
+  const islandPosts = posts.filter((p) => postIsland(p) === island.name);
 
   // Admin-edited intro/hero photo (Destinations module) take priority over
   // the static defaults in ./islands.js, which remain the bootstrap fallback.
   const introText = (destinationOverride && destinationOverride.introText) || island.intro;
   const heroImage = destinationOverride && destinationOverride.heroImage;
   const seo = (destinationOverride && destinationOverride.seo) || {};
-  const metaTitle = seo.metaTitle || `${island.name} Tours — Tripreviewall`;
-  const metaDescription = seo.metaDescription || `Honest, aggregated ${island.name} tour reviews — every rating we collect, 5-star and 1-star alike.`;
+  const metaTitle = seo.metaTitle || `${islandTours.length} ${island.name} Tours Compared: Honest Reviews`;
+  const metaDescription = seo.metaDescription || `Compare ${islandTours.length} ${island.name} tours by price, rating and real complaints. We read the 1-star reviews as well as the 5-star ones, so you know before you book.`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -367,13 +368,13 @@ ${siteHeader()}
     <div class="dest-hero">
       ${coverImg(heroImage, { widths: [800, 1200, 1600], sizes: "(min-width: 1280px) 1200px, 100vw", alt: `${island.name}, Hawaii`, eager: true })}
       <div class="dest-hero-content">
-        <h1>${island.name}</h1>
+        <h1>${island.name} tours</h1>
         <p>${islandTours.length} tours tracked</p>
       </div>
     </div>
     <p class="dest-intro">${esc(introText)}</p>
 
-    <div class="section-header-row"><h2 class="section-title">Tours on ${island.name}</h2></div>
+    <div class="section-header-row"><h2 class="section-title">Most reviewed ${island.name} tours</h2></div>
     <div class="tour-grid">${islandTours.slice(0, 8).map((t) => tourCardHtml(t, "../", "")).join("") || `<p style="color:var(--color-text-muted);">No tours tracked yet.</p>`}</div>
     ${moreIslandTours.length ? `<div class="section-header-row"><h2 class="section-title">More ${island.name} Tours We Review</h2></div>
     <ul class="dest-tour-links">${moreIslandTours.map((t) => `<li><a href="/tours/${esc(t.slug)}">${esc(t.title)}</a></li>`).join("")}</ul>` : ""}

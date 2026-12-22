@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { fmtPrice, imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl } = require("./sharedHtml");
+const { fmtPrice, imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl, brandedTitle, articleAuthorLd } = require("./sharedHtml");
 const { sanitizeHtml } = require("../lib/sanitizeHtml");
 const { ratingCountLabel } = require("../lib/tourRating");
 
@@ -136,7 +136,7 @@ function unwrapEmptyLinks(html) {
   return String(html || "").replace(/<a\b[^>]*\bhref\s*=\s*["'](?:#needs-link|about:blank|#|)["'][^>]*>([\s\S]*?)<\/a>/gi, "$1");
 }
 
-function jsonLd(post, relatedTour, canonicalUrl) {
+function jsonLd(post, relatedTour, canonicalUrl, author) {
   // D7: image, mainEntityOfPage and publisher.logo are what Google's Article
   // rich result looks for. Falls back to the branded share image.
   const article = {
@@ -148,7 +148,7 @@ function jsonLd(post, relatedTour, canonicalUrl) {
     datePublished: post.publishedAt,
     dateModified: post.updatedAt || post.publishedAt,
     mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
-    author: { "@type": "Person", name: post.author || "Tripreviewall Editorial Team" },
+    author: articleAuthorLd(post.author, author),
     publisher: PUBLISHER_LD,
   };
   const breadcrumb = {
@@ -217,7 +217,7 @@ function renderPostPageHtml(post, relatedTour, relatedPosts, author) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(metaTitle)} | Tripreviewall</title>
+<title>${esc(brandedTitle(metaTitle))}</title>
 <meta name="description" content="${esc(metaDesc)}">
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="article">
@@ -233,7 +233,7 @@ ${post.author ? `<meta property="article:author" content="${esc(post.author)}">`
 <meta name="twitter:title" content="${esc(metaTitle)}">
 <meta name="twitter:description" content="${esc(metaDesc)}">
 ${post.featuredImage ? `<meta name="twitter:image" content="${esc(absUrl(imgUrl(post.featuredImage, 1200)))}">` : ""}
-${jsonLd(post, relatedTour, canonicalRaw)}
+${jsonLd(post, relatedTour, canonicalRaw, author)}
 ${preloadImg(post.featuredImage, { sizes: "(min-width: 1280px) 1200px, 100vw" })}
 ${headBoilerplate(["blog-detail"])}
 </head>

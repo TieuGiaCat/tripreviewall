@@ -13,6 +13,7 @@ const { PAGES_DIR } = require("../siteConfig");
 const { parsePageSource, renderStaticPage } = require("./pageTemplate");
 const { assetV } = require("./assetVersion");
 const { isTourIndexable } = require("../lib/tourIndexing");
+const { pickGuidesForTour } = require("../lib/islandGuides");
 const { normalizeOperator, operatorForTour, toursForOperator, hasPage, isOperatorIndexable } = require("../lib/operators");
 const { renderOperatorPageHtml, renderOperatorsHubHtml } = require("./operatorTemplate");
 
@@ -252,8 +253,40 @@ async function regenerateOperator(slug) {
   }
 }
 
+/** Published articles in the public shape. */
+async function loadPublishedPosts() {
+  const r = await query(`SELECT slug, category, island_tag, content_format, published_at, updated_at, data FROM posts WHERE status = 'published'`);
+  return r.rows.map(toPostPublicShape);
+}
+
+/** Every tour page. Returns the list of errors. */
+async function writeAllTourPages(tourRows, preload) {
+  const errors = [];
+  for (const row of tourRows) {
+    const r = await generateTourFile(row, preload);
+    if (r && !r.ok) errors.push(r.error);
+  }
+  return errors;
+}
+
+/* Tour pages link to articles, so they are rewritten when an article is
+   published, renamed, moved to another island or taken down, and only then.
+   Compared with the previous rebuild; a restarted server does it once. */
+let lastGuidesKey = null;
+function guidesKey(posts) {
+  return JSON.stringify(posts.map((p) => [p.slug, p.title, p.topic, p.category]).sort((a, b) => a[0].localeCompare(b[0])));
+}
+async function refreshTourPagesIfGuidesChanged(allTours, allPosts) {
+  const key = guidesKey(allPosts);
+  if (key === lastGuidesKey) return [];
+  const r = await query(`SELECT slug, status, island, price_from, data FROM tours WHERE status = 'published'`);
+  const errors = await writeAllTourPages(r.rows, { operators: await loadPublishedOperators(), allTours, allPosts });
+  if (!errors.length) lastGuidesKey = key;
+  return errors;
+}
+
 /** Writes/updates the static file for a published tour. No-ops silently if SITE_ROOT isn't configured yet.
- *  `preload` ({ operators, allTours }) lets a full rebuild skip the per-tour queries. */
+ *  `preload` ({ operators, allTours, allPosts }) lets a full rebuild skip the per-tour queries. */
 async function generateTourFile(tourRow, preload) {
   await ensureSiteInfo();
   if (isReservedSlug(tourRow.slug)) {
@@ -286,7 +319,14 @@ async function generateTourFile(tourRow, preload) {
       console.error("[ssr] Could not load the tour's operator:", err.message);
     }
 
-    let html = renderTourPageHtml(tour, similar, opCtx);
+    let guides = [];
+    try {
+      guides = pickGuidesForTour(tour, (preload && preload.allPosts) || await loadPublishedPosts());
+    } catch (err) {
+      console.error("[ssr] Could not load guides:", err.message);
+    }
+
+    let html = renderTourPageHtml(tour, similar, opCtx, guides);
     html = await injectTracking(html);
     await writePage(tourFilePath(tourRow.slug), html);
     return { ok: true };
@@ -438,6 +478,7 @@ async function rebuildListingPages() {
 
     let allTours = [];
     let allPosts = [];
+    let postsLoaded = false;
     try {
       const toursResult = await query(`SELECT slug, island, price_from, data FROM tours WHERE status = 'published'`);
       allTours = toursResult.rows.map(toPublicShape);
@@ -449,6 +490,7 @@ async function rebuildListingPages() {
         `SELECT slug, category, island_tag, content_format, published_at, updated_at, data FROM posts WHERE status = 'published'`
       );
       allPosts = postsResult.rows.map(toPostPublicShape);
+      postsLoaded = true;
     } catch (err) {
       console.error("[ssr] regenerateListingPages: could not load posts:", err.message);
     }
@@ -507,6 +549,8 @@ async function rebuildListingPages() {
     }
 
     await writeOperatorPages(allTours);
+    // Not after a failed query: an empty list would strip the links from every tour page.
+    if (postsLoaded) generationErrors.push(...await refreshTourPagesIfGuidesChanged(allTours, allPosts));
     await generateStaticPages(allTours, allPosts);
     // Page SEO overrides are applied inside writePage().
   } catch (err) {
@@ -525,11 +569,10 @@ async function rebuildListingPages() {
 async function regenerateAllPages() {
   const errors = [];
   const toursResult = await query(`SELECT slug, status, island, price_from, data FROM tours WHERE status = 'published'`);
-  const preload = { operators: await loadPublishedOperators(), allTours: toursResult.rows.map(toPublicShape) };
-  for (const row of toursResult.rows) {
-    const r = await generateTourFile(row, preload);
-    if (r && !r.ok) errors.push(r.error);
-  }
+  const preload = { operators: await loadPublishedOperators(), allTours: toursResult.rows.map(toPublicShape), allPosts: await loadPublishedPosts() };
+  const tourErrors = await writeAllTourPages(toursResult.rows, preload);
+  errors.push(...tourErrors);
+  if (!tourErrors.length) lastGuidesKey = guidesKey(preload.allPosts); // the listing rebuild below needn't repeat it
   const postsResult = await query(
     `SELECT slug, status, category, island_tag, content_format, published_at, updated_at, data FROM posts WHERE status = 'published'`
   );

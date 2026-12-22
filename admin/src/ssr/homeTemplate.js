@@ -1,8 +1,9 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { tourCardHtml, imgUrl, coverImg } = require("./sharedHtml");
+const { tourCardHtml, imgUrl, coverImg, jsonLdScript, siteIdentityLd } = require("./sharedHtml");
 const { ISLANDS } = require("./islands");
 const { ratingSources } = require("../lib/tourRating");
+const { currentSiteInfo } = require("../lib/siteInfo");
 
 const { SITE_URL } = require("../siteConfig");
 
@@ -113,6 +114,7 @@ function renderHomeHtml(tours, posts, islandCounts, destinationsBySlug = {}) {
 <meta name="twitter:title" content="Tripreviewall — Honest Hawaii Tour Reviews">
 <meta name="twitter:description" content="We read real Hawaii tour reviews — then show you the full picture, 5-star and 1-star alike.">
 ${headBoilerplate()}
+${jsonLdScript(siteIdentityLd(currentSiteInfo()))}
 </head>
 <body>
 

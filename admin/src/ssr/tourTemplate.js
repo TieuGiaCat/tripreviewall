@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { fmtPrice, starsRowHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, jsonLdScript, absUrl } = require("./sharedHtml");
+const { fmtPrice, starsRowHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, jsonLdScript, absUrl, brandedTitle } = require("./sharedHtml");
 
 const HERO_SIZES = "(min-width: 1280px) 1200px, 100vw";
 const HERO_WIDTHS = [400, 800, 1200, 1600];
@@ -388,8 +388,9 @@ function jsonLd(tour, ctx) {
  * Renders the full static Tour Detail page HTML.
  * `similarTours` — an array of up to 6 tour objects (same shape), already
  * fetched by the caller (see ssr/generator.js) from the same island.
+ * `guides` — articles to link to (lib/islandGuides.js).
  */
-function renderTourPageHtml(tour, similarTours, operatorCtx) {
+function renderTourPageHtml(tour, similarTours, operatorCtx, guides = []) {
   const opCtx = operatorCtx && operatorCtx.op ? operatorCtx : null;
   const siblings = (opCtx && opCtx.siblings) || [];
   const siblingSlugs = new Set(siblings.map((t) => t.slug));
@@ -398,7 +399,7 @@ function renderTourPageHtml(tour, similarTours, operatorCtx) {
   const pageTitle = tour.metaTitle || `${tour.title} — ${tour.company}`;
   // A meta title that already ends with the brand ("… | TripReviewAll") is used as-is.
   const hasBrand = /tripreviewall\s*$/i.test(pageTitle);
-  const fullTitle = hasBrand ? pageTitle : `${pageTitle} | Tripreviewall`;
+  const fullTitle = brandedTitle(pageTitle);
   const socialTitle = hasBrand ? pageTitle : `${pageTitle} — Tripreviewall`;
   const metaDesc = (tour.metaDescription || tour.fullDescription || `Honest review of ${tour.title}.`).slice(0, 155);
   const heroImg = tour.gallery && tour.gallery[0];
@@ -533,6 +534,11 @@ ${siteHeader()}
         ${similarTours.length > 0 ? similarTours.map((t) => tourCardHtml(t, "../", "")).join("") : `<p style="color:var(--color-text-muted);">No similar tours found on this island yet.</p>`}
       </div>
     </section>
+    ${guides.length ? `
+    <section class="section" style="padding-top:0;">
+      <h2 class="detail-section-title">Guides for planning your trip</h2>
+      <ul class="tour-guide-links">${guides.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul>
+    </section>` : ""}
   </div>
 </main>
 
