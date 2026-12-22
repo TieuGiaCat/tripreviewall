@@ -1,6 +1,6 @@
 const { esc } = require("../utils");
 const { headBoilerplate, scriptTags, siteHeader, siteFooter } = require("./layout");
-const { fmtPrice, imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl } = require("./sharedHtml");
+const { fmtPrice, imgUrl, jsonLdScript, coverImg, preloadImg, PUBLISHER_LD, absUrl, brandedTitle } = require("./sharedHtml");
 const { sanitizeHtml } = require("../lib/sanitizeHtml");
 const { ratingCountLabel } = require("../lib/tourRating");
 
@@ -217,7 +217,7 @@ function renderPostPageHtml(post, relatedTour, relatedPosts, author) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(metaTitle)} | Tripreviewall</title>
+<title>${esc(brandedTitle(metaTitle))}</title>
 <meta name="description" content="${esc(metaDesc)}">
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="article">

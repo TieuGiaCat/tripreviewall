@@ -157,4 +157,16 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
     </article>`;
 }
 
-module.exports = { fmtPrice, starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
+/**
+ * Page title with the brand at the end, unless that makes it longer than Google
+ * shows (about 60 characters). Then the useful words keep the space.
+ */
+const MAX_TITLE = 60;
+function brandedTitle(title) {
+  if (/tripreviewall\s*$/i.test(title)) return title;
+  const full = `${title} | Tripreviewall`;
+  return full.length > MAX_TITLE ? title : full;
+}
+
+module.exports = {
+  brandedTitle, fmtPrice, starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
