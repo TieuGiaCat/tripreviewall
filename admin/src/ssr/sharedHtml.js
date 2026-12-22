@@ -157,6 +157,39 @@ function tourCardHtml(tour, linkPrefix, imgPrefix) {
     </article>`;
 }
 
+/** "1948 Kealakai St Unit D, Honolulu, HI 96817" → PostalAddress; null if it isn't a US address like that. */
+function usAddressLd(text) {
+  const m = String(text || "").trim().match(/^(.+),\s*([^,]+),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+  return m ? { "@type": "PostalAddress", streetAddress: m[1], addressLocality: m[2], addressRegion: m[3], postalCode: m[4], addressCountry: "US" } : null;
+}
+
+/**
+ * Who runs the site, for the home page: only facts already printed on the
+ * Contact and About pages (Admin → Settings → Site Info).
+ */
+function siteIdentityLd(info) {
+  const org = { ...PUBLISHER_LD, "@id": `${SITE_URL_FOR_OG}/#organization` };
+  const address = usAddressLd(info.address);
+  if (address) org.address = address;
+  if (info.phone) org.telephone = info.phone;
+  if (info.email) org.email = info.email;
+  if (info.operatorName) org.parentOrganization = { "@type": "Organization", name: info.operatorName };
+  const site = { "@type": "WebSite", "@id": `${SITE_URL_FOR_OG}/#website`, name: PUBLISHER_LD.name, url: `${SITE_URL_FOR_OG}/`, inLanguage: "en-US", publisher: { "@id": org["@id"] } };
+  return { "@context": "https://schema.org", "@graph": [org, site] };
+}
+
+/** A named author is a Person; "… editorial team" or no name is the organization, not a made-up person. */
+function articleAuthorLd(postAuthor, profile) {
+  if (profile && profile.name) {
+    const p = { "@type": "Person", name: profile.name };
+    if (profile.roleTitle) p.jobTitle = profile.roleTitle;
+    if (/^https?:\/\//i.test(profile.profileLink || "")) p.url = profile.profileLink;
+    return p;
+  }
+  if (postAuthor && !/\bteam\b/i.test(postAuthor)) return { "@type": "Person", name: postAuthor };
+  return { "@type": "Organization", name: postAuthor || "Tripreviewall Editorial Team", url: `${SITE_URL_FOR_OG}/about` };
+}
+
 /**
  * Page title with the brand at the end, unless that makes it longer than Google
  * shows (about 60 characters). Then the useful words keep the space.
@@ -169,4 +202,4 @@ function brandedTitle(title) {
 }
 
 module.exports = {
-  brandedTitle, fmtPrice, starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
+  brandedTitle, siteIdentityLd, articleAuthorLd, fmtPrice, starsRowHtml, histogramHtml, tourCardHtml, tourRatingInnerHtml, tourImgAlt, imgUrl, imgSrcset, IMG_WIDTHS, jsonLdScript, ensureSocialTags, coverImg, preloadImg, absUrl, PUBLISHER_LD };
