@@ -8,6 +8,7 @@
      .content-tab[data-target]   → switch tab panel
      [data-tab-link="tab-id"]    → link that opens a tab (rating link)
      [data-booking-sheet=open|close] → mobile "N options" bottom sheet
+     [data-copy-code="CODE"]     → copy a reader discount code
    ============================================================ */
 
 (function () {
@@ -210,4 +211,24 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initGalleryThumbs);
   else initGalleryThumbs();
+
+  /* ---------- Copy discount code ---------- */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-copy-code]");
+    if (!btn) return;
+    var code = btn.getAttribute("data-copy-code");
+    function done() {
+      btn.textContent = "Copied";
+      btn.classList.add("is-copied");
+      setTimeout(function () { btn.textContent = "Copy code"; btn.classList.remove("is-copied"); }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () {});
+    else {
+      var t = document.createElement("textarea");
+      t.value = code; t.setAttribute("readonly", ""); t.style.position = "absolute"; t.style.left = "-9999px";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (err) { /* nothing to do */ }
+      document.body.removeChild(t);
+    }
+  });
 })();

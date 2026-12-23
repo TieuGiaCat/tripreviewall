@@ -39,6 +39,7 @@ function toPublicShape(row) {
     ratingsBySource: d.ratingsBySource || {},
     location: d.location || null,
     bookingLinks: d.bookingLinks || {},
+    promo: d.promo || null, // reader discount code, see lib/tourPromo.js
     priceFrom: row.price_from != null ? Number(row.price_from) : null,
     // Real ratings only (see lib/tourRating.js): null when none were collected.
     aggregatedRating: rating.rating,

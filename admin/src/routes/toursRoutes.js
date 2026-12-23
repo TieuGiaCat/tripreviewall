@@ -254,6 +254,14 @@ function renderTourForm({ tour = {}, errors = [], formAction, isEdit }) {
           <div class="form-field"><label>FareHarbor calendar script</label><textarea name="fareharborCalendarScript" style="min-height:80px;font-family:monospace;font-size:12px;" data-aff="fareharbor-script" placeholder='&lt;script src="https://fareharbor.com/embeds/script/calendar/..."&gt;&lt;/script&gt;'>${esc(d.fareharborCalendarScript || "")}</textarea><div class="aff-warn" hidden></div><div class="hint">Paste the "calendar_script" cell from the FareHarbor export — renders the real booking calendar on the live page.</div></div>
         </div>
         <div class="form-row">
+          <div class="form-field"><label>Reader discount code</label><input type="text" name="promoCode" value="${esc((d.promo && d.promo.code) || "")}" placeholder="e.g. POPO10"><div class="hint">An exclusive code the operator gave us. Shown on the tour page with a copy button; guests enter it at FareHarbor checkout. Leave empty for none.</div></div>
+          <div class="form-field"><label>What the code gives</label><input type="text" name="promoOffer" value="${esc((d.promo && d.promo.offer) || "")}" placeholder="e.g. 10% off your booking"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>Code terms (optional)</label><input type="text" name="promoTerms" value="${esc((d.promo && d.promo.terms) || "")}" placeholder="e.g. Not combinable with military rates."></div>
+          <div class="form-field"><label>Last valid day (optional)</label><input type="date" name="promoValidUntil" value="${esc((d.promo && d.promo.validUntil) || "")}"><div class="hint">Hawaii time. After this day the code disappears from the page by itself.</div></div>
+        </div>
+        <div class="form-row">
           <div class="form-field"><label>TripAdvisor affiliate URL</label><input type="text" name="tripadvisorUrl" value="${esc((bl.tripadvisor && bl.tripadvisor.url) || "")}" placeholder="https://..."></div>
           <div class="form-field">
             <label><input type="checkbox" name="showTripadvisor" value="1" ${bl.tripadvisor && bl.tripadvisor.show ? "checked" : ""}> Show TripAdvisor button</label>
@@ -713,6 +721,20 @@ function bodyToTourData(body, existingData = {}) {
     // so saving the main form never wipes out uploaded images or variants.
     variants: existingData.variants || [],
     gallery: existingData.gallery || [],
+    promo: body.promoCode !== undefined ? promoFromBody(body) : (existingData.promo || null),
+  };
+}
+
+/** "Reader discount code" fields → data.promo, or null when the code is empty. */
+function promoFromBody(body) {
+  const code = (body.promoCode || "").trim();
+  if (!code) return null;
+  const until = (body.promoValidUntil || "").trim();
+  return {
+    code,
+    offer: (body.promoOffer || "").trim(),
+    terms: (body.promoTerms || "").trim(),
+    validUntil: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : null,
   };
 }
 

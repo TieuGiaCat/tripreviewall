@@ -13,6 +13,38 @@ const { ratingSources } = require("../lib/tourRating");
 const { isTourIndexable } = require("../lib/tourIndexing");
 const { trackingUrl, bookingOptions } = require("./tourLinks");
 const { isCompanyWideRating } = require("../lib/operators");
+const { activePromo } = require("../lib/tourPromo");
+
+/** The tour's reader code, only when it can be used (FareHarbor checkout exists). */
+function tourPromo(tour) {
+  return tour.fareharborRegularLink ? activePromo(tour.promo) : null;
+}
+
+function promoCopyButton(p, extraClass = "") {
+  return `<button type="button" class="promo-copy${extraClass ? " " + extraClass : ""}" data-copy-code="${esc(p.code)}" aria-label="Copy code ${esc(p.code)}">Copy code</button>`;
+}
+
+/** Banner under the title: the code, what it gives, and where to enter it. */
+function promoBannerHtml(tour) {
+  const p = tourPromo(tour);
+  if (!p) return "";
+  const until = p.validUntil ? ` Valid through ${esc(new Date(p.validUntil + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }))}.` : "";
+  return `
+      <aside class="promo-banner" id="promo" aria-labelledby="promo-title">
+        <div class="promo-body">
+          <h2 class="promo-title" id="promo-title">${esc(p.offer.charAt(0).toUpperCase() + p.offer.slice(1))} with code <span class="promo-code">${esc(p.code)}</span></h2>
+          <p class="promo-how">Exclusive to Tripreviewall readers. Enter the code in the promo code box at FareHarbor checkout.${p.terms ? " " + esc(p.terms) : ""}${until}</p>
+        </div>
+        ${promoCopyButton(p)}
+      </aside>`;
+}
+
+/** One line in the booking card, right above the FareHarbor button. */
+function promoBookingLineHtml(tour) {
+  const p = tourPromo(tour);
+  if (!p) return "";
+  return `<div class="booking-promo"><p><span class="promo-code">${esc(p.code)}</span> ${esc(p.offer)}</p>${promoCopyButton(p, "promo-copy--small")}</div>`;
+}
 
 /**
  * Platform cards for the "Review" tab — Admin tab 2 platforms if any were
@@ -220,7 +252,7 @@ function mobileBookingHtml(tour) {
   const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
   return `
 <div class="mobile-booking-bar" id="mobile-booking-bar">
-  <div class="mobile-booking-price"><div style="font-size:11px;color:var(--color-text-muted);">From</div><div class="price tabular">${tour.priceFrom != null ? "$" + esc(fmtPrice(tour.priceFrom)) : "On request"}</div></div>
+  <div class="mobile-booking-price"><div style="font-size:11px;color:var(--color-text-muted);">From</div><div class="price tabular">${tour.priceFrom != null ? "$" + esc(fmtPrice(tour.priceFrom)) : "On request"}</div>${tourPromo(tour) ? `<a class="mobile-promo" href="#promo">Code <span class="promo-code">${esc(tourPromo(tour).code)}</span></a>` : ""}</div>
   <div class="mobile-booking-actions">
     ${options.length > 1 ? `<button type="button" class="btn btn-secondary mobile-more-btn" data-booking-sheet="open" aria-haspopup="dialog" aria-controls="booking-sheet" aria-expanded="false">${options.length} options</button>` : ""}
     ${primary ? `<a href="${esc(trackingUrl(tour.slug, primary.key, primary.url))}" class="btn btn-primary" target="_blank" rel="noopener sponsored">${primary.key === "fareharbor" ? "Check availability" : "Book on " + esc(primary.label)}</a>` : ""}
@@ -275,6 +307,7 @@ function bookingSidebarHtml(tour) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
           Real-time availability via FareHarbor
         </div>` : ""}
+        ${showFareharbor && fareharborLink ? promoBookingLineHtml(tour) : ""}
         ${showFareharbor && fareharborLink ? `<a href="${esc(trackingUrl(tour.slug, "fareharbor", fareharborLink))}" class="btn btn-primary btn-full" target="_blank" rel="noopener sponsored">Check availability</a>
         <p style="font-size:var(--text-meta);color:var(--color-text-muted);margin:10px 0 0;">This is the tour operator's own booking system — no third-party markup.</p>` : ""}
         ${showFareharbor && fareharborCalendarTag(tour.fareharborCalendarScript) ? `<div class="booking-widget-frame">
@@ -452,6 +485,7 @@ ${siteHeader()}
         </a>
       </div>
       ${operatorStripHtml(tour, opCtx)}
+      ${promoBannerHtml(tour)}
     </div>
 
     <div class="gallery">
