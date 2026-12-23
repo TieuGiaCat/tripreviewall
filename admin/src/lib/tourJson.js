@@ -17,6 +17,7 @@
  */
 const { ISLANDS } = require("../ssr/islands");
 const { checkLink, checkCalendarScript } = require("./affiliateLinks");
+const { CODE_RE } = require("./tourPromo");
 
 const SCHEMA_VERSION = 1;
 const ISLAND_NAMES = ISLANDS.map((i) => i.name);
@@ -68,6 +69,7 @@ const DATA_SPEC = {
   packages: { show: "boolean", items: ["array", { name: "string", price: "number?", features: "strings", bookingUrl: "string" }] },
   variants: "strings",
   gallery: "strings",
+  promo: { code: "string", offer: "string", terms: "string", validUntil: "string?" },
 };
 
 /** Walks value against spec, pushing "path: problem" messages. Unknown keys are errors (catches typos). */
@@ -177,6 +179,10 @@ function validateTourJson(doc, opts = {}) {
   // Soft checks (do not block)
   if (isStr(d.metaTitle) && d.metaTitle.length > 70) warnings.push(`data.metaTitle is ${d.metaTitle.length} characters (aim for 50–70).`);
   if (isStr(d.metaDescription) && d.metaDescription.length > 170) warnings.push(`data.metaDescription is ${d.metaDescription.length} characters (aim for 150–170).`);
+  if (isObj(d.promo)) {
+    if (isStr(d.promo.code) && d.promo.code && !CODE_RE.test(d.promo.code)) errors.push("data.promo.code: letters, digits, - or _ only (2–30 characters).");
+    if (isStr(d.promo.validUntil) && !/^\d{4}-\d{2}-\d{2}$/.test(d.promo.validUntil)) errors.push("data.promo.validUntil: use YYYY-MM-DD, or null for no end date.");
+  }
   if (!d.fareharborRegularLink) warnings.push("data.fareharborRegularLink is empty — the page will have no FareHarbor button.");
 
   return { errors, warnings };
